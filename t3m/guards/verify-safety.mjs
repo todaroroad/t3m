@@ -1,33 +1,27 @@
 #!/usr/bin/env node
 /**
- * Strict Pre-Build Safety & Scope Verifier (`t3m/guards/verify-safety.mjs`)
- *
- * Prevents runtime crashes like `ReferenceError: X is not defined` before CI/packaging by:
- *  1. Transpiling every layer-registered `.ts` / `.tsx` file into JS (catching all syntax errors),
- *  2. Parsing the emitted JS AST and performing full lexical scope analysis on EVERY identifier
- *     reference (catching any forgotten import or undeclared variable like `useSidebarNoAutoLocate`),
- *  3. Verifying that every named relative import (`import { foo } from "./bar"`) is actually
- *     exported by its target file!
+ * Pre-build safety & scope verifier (`t3m/guards/verify-safety.mjs`):
+ * transpiles T3M layer files, checks relative exports/identifiers, and verifies dist chunks.
  */
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import * as NodeURL from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "../..");
+const __dirname = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
+const repoRoot = NodePath.resolve(__dirname, "../..");
 
 function deriveTargetFilesFromLayers() {
-  const layersPath = path.join(repoRoot, "t3m/layers.json");
-  const layersSpec = JSON.parse(fs.readFileSync(layersPath, "utf8"));
+  const layersPath = NodePath.join(repoRoot, "t3m/layers.json");
+  const layersSpec = JSON.parse(NodeFS.readFileSync(layersPath, "utf8"));
   const collected = new Set();
 
   function walkDir(absDir) {
-    for (const ent of fs.readdirSync(absDir, { withFileTypes: true })) {
-      const full = path.join(absDir, ent.name);
+    for (const ent of NodeFS.readdirSync(absDir, { withFileTypes: true })) {
+      const full = NodePath.join(absDir, ent.name);
       if (ent.isDirectory()) {
         walkDir(full);
       } else if (ent.isFile()) {
-        const rel = path.relative(repoRoot, full).replace(/\\/g, "/");
+        const rel = NodePath.relative(repoRoot, full).replace(/\\/g, "/");
         if (/\.(ts|tsx)$/.test(rel) && !/\.test\.(ts|tsx)$/.test(rel)) {
           collected.add(rel);
         }
@@ -37,9 +31,9 @@ function deriveTargetFilesFromLayers() {
 
   for (const layer of layersSpec.layers ?? []) {
     for (const entry of layer.files ?? []) {
-      const abs = path.join(repoRoot, entry);
-      if (!fs.existsSync(abs)) continue;
-      if (entry.endsWith("/") || fs.statSync(abs).isDirectory()) {
+      const abs = NodePath.join(repoRoot, entry);
+      if (!NodeFS.existsSync(abs)) continue;
+      if (entry.endsWith("/") || NodeFS.statSync(abs).isDirectory()) {
         walkDir(abs);
       } else if (/\.(ts|tsx)$/.test(entry) && !/\.test\.(ts|tsx)$/.test(entry)) {
         collected.add(entry);
@@ -215,9 +209,9 @@ const KNOWN_GLOBALS = new Set([
 function resolveRelativeTsFile(fromFile, spec) {
   let base;
   if (spec.startsWith("~/")) {
-    base = path.join(repoRoot, "apps/web/src", spec.slice(2));
+    base = NodePath.join(repoRoot, "apps/web/src", spec.slice(2));
   } else if (spec.startsWith(".")) {
-    base = path.resolve(path.dirname(fromFile), spec);
+    base = NodePath.resolve(NodePath.dirname(fromFile), spec);
   } else {
     return null;
   }
@@ -226,10 +220,10 @@ function resolveRelativeTsFile(fromFile, spec) {
     base,
     `${stripped}.ts`,
     `${stripped}.tsx`,
-    path.join(stripped, "index.ts"),
-    path.join(stripped, "index.tsx"),
+    NodePath.join(stripped, "index.ts"),
+    NodePath.join(stripped, "index.tsx"),
   ]) {
-    if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
+    if (NodeFS.existsSync(cand) && NodeFS.statSync(cand).isFile()) return cand;
   }
   return null;
 }
@@ -237,19 +231,23 @@ function resolveRelativeTsFile(fromFile, spec) {
 function collectExportedNames(filePath, visited = new Set()) {
   if (visited.has(filePath)) return new Set();
   visited.add(filePath);
-  const src = fs.readFileSync(filePath, "utf8");
+  const src = NodeFS.readFileSync(filePath, "utf8");
   const names = new Set();
   for (const m of src.matchAll(
     /export\s+(?:async\s+)?(?:function\*?|const|let|var|class|type|interface|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g,
   )) {
     names.add(m[1]);
   }
-  for (const m of src.matchAll(/export\s*(?:type\s*)?\{([^}]+)\}(?:\s*from\s*["']([^"']+)["'])?/g)) {
+  for (const m of src.matchAll(
+    /export\s*(?:type\s*)?\{([^}]+)\}(?:\s*from\s*["']([^"']+)["'])?/g,
+  )) {
     const body = m[1];
     for (const part of body.split(",")) {
       const cleaned = part.replace(/\btype\b/g, "").trim();
       if (!cleaned) continue;
-      const asMatch = /^([A-Za-z_$][A-Za-z0-9_$]*)\s+as\s+([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(cleaned);
+      const asMatch = /^([A-Za-z_$][A-Za-z0-9_$]*)\s+as\s+([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(
+        cleaned,
+      );
       names.add(asMatch ? asMatch[2] : cleaned);
     }
   }
@@ -274,17 +272,17 @@ export async function runSafetyAudit() {
   let viteTransformWithOxc = null;
   if (!hasBun) {
     const { createRequire } = await import("node:module");
-    const webRequire = createRequire(path.join(repoRoot, "apps/web/package.json"));
+    const webRequire = createRequire(NodePath.join(repoRoot, "apps/web/package.json"));
     viteTransformWithOxc = webRequire("vite").transformWithOxc;
   }
 
   for (const rel of TARGET_FILES) {
-    const full = path.join(repoRoot, rel);
-    if (!fs.existsSync(full)) {
+    const full = NodePath.join(repoRoot, rel);
+    if (!NodeFS.existsSync(full)) {
       errors.push(`[MISSING FILE] ${rel}`);
       continue;
     }
-    const raw = fs.readFileSync(full, "utf8");
+    const raw = NodeFS.readFileSync(full, "utf8");
     const loader = rel.endsWith(".tsx") ? "tsx" : "ts";
 
     let jsCode;
@@ -319,12 +317,15 @@ export async function runSafetyAudit() {
       const braceMatch = /\{([\s\S]*?)\}/.exec(clause);
       if (braceMatch) {
         for (const item of braceMatch[1].split(",")) {
-          const cleaned = item.replace(/\/\/.*$/gm, "").replace(/\btype\b/g, "").trim();
+          const cleaned = item
+            .replace(/\/\/.*$/gm, "")
+            .replace(/\btype\b/g, "")
+            .trim();
           if (!cleaned) continue;
           const origName = cleaned.split(/\s+as\s+/)[0].trim();
           if (origName && !exported.has(origName)) {
             errors.push(
-              `[MISSING EXPORT] ${rel} imports '${origName}' from '${spec}', which is NOT exported by ${path.relative(repoRoot, target)}`,
+              `[MISSING EXPORT] ${rel} imports '${origName}' from '${spec}', which is NOT exported by ${NodePath.relative(repoRoot, target)}`,
             );
           }
         }
@@ -336,10 +337,10 @@ export async function runSafetyAudit() {
   }
 
   // 3) Verify React Compiler (`vite:react-compiler`) memoization does NOT bail out on ChatView / ThreadRouteView / TimelineOverlays
-  //    (A ref read or conditional hook in ChatView causes React Compiler to skip `_c(...)`, breaking `useIncrementalTimelineEntries` reference equality and triggering React Error #301!)
+  //    (A ref read or conditional hook breaks `_c(...)` memoization and causes React Error 301.)
   try {
     const { createRequire } = await import("node:module");
-    const webRequire = createRequire(path.join(repoRoot, "apps/web/package.json"));
+    const webRequire = createRequire(NodePath.join(repoRoot, "apps/web/package.json"));
     const viteReactMod = webRequire("@vitejs/plugin-react");
     const viteReact = viteReactMod.default ?? viteReactMod;
     const plugins = viteReact({ compiler: { reportDiagnostics: true } });
@@ -350,7 +351,7 @@ export async function runSafetyAudit() {
         rcPlugin.configResolved({
           isProduction: true,
           command: "build",
-          root: path.join(repoRoot, "apps/web"),
+          root: NodePath.join(repoRoot, "apps/web"),
         });
       }
       const handler =
@@ -360,8 +361,8 @@ export async function runSafetyAudit() {
         "apps/web/src/components/ThreadRouteView.tsx",
         "apps/web/src/components/chat/TimelineOverlays.tsx",
       ]) {
-        const full = path.join(repoRoot, criticalRel);
-        const src = fs.readFileSync(full, "utf8");
+        const full = NodePath.join(repoRoot, criticalRel);
+        const src = NodeFS.readFileSync(full, "utf8");
         const rcDiags = [];
         const res = await handler.call(
           {
@@ -376,13 +377,11 @@ export async function runSafetyAudit() {
           full,
         );
         if (rcDiags.length > 0) {
-          errors.push(
-            `[REACT COMPILER BAILOUT] ${criticalRel}: ${rcDiags.join("; ")}`,
-          );
+          errors.push(`[REACT COMPILER BAILOUT] ${criticalRel}: ${rcDiags.join("; ")}`);
         }
         const component = criticalRel.endsWith("TimelineOverlays.tsx")
           ? "ScrollToEndButton"
-          : path.basename(criticalRel, ".tsx");
+          : NodePath.basename(criticalRel, ".tsx");
         const memoCache = new RegExp(
           String.raw`function ${component}\([^)]*\)\s*\{\s*const \$ = _c\(`,
         );
@@ -406,13 +405,13 @@ export async function runSafetyAudit() {
     "t3m/guards/verify-safety.mjs",
     "t3m/scripts/upgrade-upstream.mjs",
   ]) {
-    const full = path.join(repoRoot, jsRel);
-    if (!fs.existsSync(full)) {
+    const full = NodePath.join(repoRoot, jsRel);
+    if (!NodeFS.existsSync(full)) {
       errors.push(`[MISSING SCRIPT] ${jsRel}`);
       continue;
     }
     try {
-      const scriptSrc = fs.readFileSync(full, "utf8");
+      const scriptSrc = NodeFS.readFileSync(full, "utf8");
       if (hasBun) {
         const jsTranspiler = new globalThis.Bun.Transpiler({ loader: "js", target: "browser" });
         jsTranspiler.transformSync(scriptSrc);
@@ -424,19 +423,18 @@ export async function runSafetyAudit() {
     }
   }
 
-  const distClientDir = path.join(repoRoot, "apps/server/dist/client");
-  const distAssetsDir = path.join(distClientDir, "assets");
+  const distClientDir = NodePath.join(repoRoot, "apps/server/dist/client");
+  const distAssetsDir = NodePath.join(distClientDir, "assets");
   let distJsVerifiedCount = 0;
-  if (fs.existsSync(distAssetsDir)) {
+  if (NodeFS.existsSync(distAssetsDir)) {
     const jsTranspiler = hasBun ? new globalThis.Bun.Transpiler({ loader: "js" }) : null;
-    const distEnhancer = path.join(distClientDir, "t3m/t3m-enhancer.js");
-    let foundEffortSlider = false;
+    const distEnhancer = NodePath.join(distClientDir, "t3m/t3m-enhancer.js");
     let foundTopbarQuota = false;
     let foundMpHelpers = false;
-    for (const name of fs.readdirSync(distAssetsDir)) {
+    for (const name of NodeFS.readdirSync(distAssetsDir)) {
       if (!name.endsWith(".js")) continue;
-      const chunkPath = path.join(distAssetsDir, name);
-      const chunkSrc = fs.readFileSync(chunkPath, "utf8");
+      const chunkPath = NodePath.join(distAssetsDir, name);
+      const chunkSrc = NodeFS.readFileSync(chunkPath, "utf8");
       try {
         if (jsTranspiler) {
           jsTranspiler.transformSync(chunkSrc);
@@ -445,13 +443,9 @@ export async function runSafetyAudit() {
         }
         distJsVerifiedCount++;
       } catch (err) {
-        errors.push(`[DIST CHUNK SYNTAX ERROR] apps/server/dist/client/assets/${name}: ${err.message}`);
-      }
-      if (chunkSrc.includes("effort-slider") && chunkSrc.includes("t3-cosmic-wrap")) {
-        foundEffortSlider = true;
-        if (chunkSrc.includes("onStopsKeyDown")) {
-          errors.push(`[DIST CHUNK REGRESSION] ${name} still intercepts ArrowLeft/ArrowRight via onStopsKeyDown`);
-        }
+        errors.push(
+          `[DIST CHUNK SYNTAX ERROR] apps/server/dist/client/assets/${name}: ${err.message}`,
+        );
       }
       if (chunkSrc.includes("topbar-quota") && chunkSrc.includes("t3-topbar-quota-strip")) {
         foundTopbarQuota = true;
@@ -460,17 +454,18 @@ export async function runSafetyAudit() {
         foundMpHelpers = true;
       }
     }
-    if (!fs.existsSync(distEnhancer)) {
+    if (!NodeFS.existsSync(distEnhancer)) {
       errors.push("[DIST PATCH MISSING] t3m-enhancer.js not found in apps/server/dist/client/t3m");
     }
-    if (!foundEffortSlider) {
-      errors.push("[DIST FEATURE MISSING] Native T3mEffortSlider not found in built dist chunks");
-    }
     if (!foundTopbarQuota) {
-      errors.push("[DIST FEATURE MISSING] Native T3mTopbarQuotaPills not found in built dist chunks");
+      errors.push(
+        "[DIST FEATURE MISSING] Native T3mTopbarQuotaPills not found in built dist chunks",
+      );
     }
     if (!foundMpHelpers) {
-      errors.push("[DIST FEATURE MISSING] Native T3mModelPickerQuotaBadge not found in built dist chunks");
+      errors.push(
+        "[DIST FEATURE MISSING] Native T3mModelPickerQuotaBadge not found in built dist chunks",
+      );
     }
   }
 
@@ -622,7 +617,10 @@ function checkUndeclaredIdentifiers(rel, jsCode, errors) {
     }
 
     // Labels `label: for (...)` or `break label` / `continue label`
-    if (next?.val === ":" && (prev === undefined || prev.val === ";" || prev.val === "{" || prev.val === "}")) {
+    if (
+      next?.val === ":" &&
+      (prev === undefined || prev.val === ";" || prev.val === "{" || prev.val === "}")
+    ) {
       continue;
     }
     if (prev?.val === "break" || prev?.val === "continue") continue;
@@ -637,7 +635,9 @@ function checkUndeclaredIdentifiers(rel, jsCode, errors) {
       !declared.has(t.val) &&
       !/^(?:jsx|jsxs|jsxDEV|Fragment|createElement)_[A-Za-z0-9]+$/.test(t.val)
     ) {
-      errors.push(`[UNDECLARED IDENTIFIER] ${rel}:${t.line} -> '${t.val}' is not defined or imported!`);
+      errors.push(
+        `[UNDECLARED IDENTIFIER] ${rel}:${t.line} -> '${t.val}' is not defined or imported!`,
+      );
     }
   }
 }
@@ -736,7 +736,10 @@ function collectObjectPattern(tokens, idx, declared) {
       continue;
     }
     // `key: target` vs shorthand `key` or `key = default`
-    if ((tokens[i].type === "id" || tokens[i].type === "kw" || tokens[i].type === "str") && tokens[i + 1]?.val === ":") {
+    if (
+      (tokens[i].type === "id" || tokens[i].type === "kw" || tokens[i].type === "str") &&
+      tokens[i + 1]?.val === ":"
+    ) {
       i += 2;
       i = collectSingleTarget(tokens, i, declared);
       continue;
@@ -914,7 +917,9 @@ function tokenizeJs(code) {
     const prev = tokens[tokens.length - 1];
     if (!prev) return true;
     if (prev.type === "kw") {
-      return prev.val !== "this" && prev.val !== "true" && prev.val !== "false" && prev.val !== "null";
+      return (
+        prev.val !== "this" && prev.val !== "true" && prev.val !== "false" && prev.val !== "null"
+      );
     }
     if (prev.type === "id" || prev.type === "num" || prev.type === "str") return false;
     return prev.val !== ")" && prev.val !== "]" && prev.val !== "++" && prev.val !== "--";
@@ -990,7 +995,11 @@ function tokenizeJs(code) {
       readTemplateTail();
       continue;
     }
-    if (ch === "}" && templateBraceStack.length > 0 && templateBraceStack[templateBraceStack.length - 1] === 0) {
+    if (
+      ch === "}" &&
+      templateBraceStack.length > 0 &&
+      templateBraceStack[templateBraceStack.length - 1] === 0
+    ) {
       templateBraceStack.pop();
       i++;
       tokens.push({ type: "punc", val: ")", line });

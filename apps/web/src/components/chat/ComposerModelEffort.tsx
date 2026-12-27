@@ -16,7 +16,6 @@ import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react
 import type { MessageResolver } from "~/i18n/messages";
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
 import { cn } from "~/lib/utils";
-import { T3mEffortSlider } from "../../t3m/quota/T3mEffortSlider";
 import {
   Menu,
   MenuPopup,
@@ -367,27 +366,18 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
           {messages(ULTRATHINK_IN_BODY_NOTE)}
         </div>
       ) : null}
-      {choices.length >= 2 ? (
-        <T3mEffortSlider
-          options={choices}
-          selectedId={value}
+      {choices.map((option, index) => (
+        <ColumnRow
+          key={option.id}
+          label={option.label}
+          selected={option.id === value}
+          tabStop={shown ? option.id === value : index === 0}
+          description={option.description}
+          isDefault={option.isDefault}
           disabled={locked}
-          onPick={(optionId) => traits.changeSelect(control.descriptor, optionId)}
+          onPick={() => traits.changeSelect(control.descriptor, option.id)}
         />
-      ) : (
-        choices.map((option, index) => (
-          <ColumnRow
-            key={option.id}
-            label={option.label}
-            selected={option.id === value}
-            tabStop={shown ? option.id === value : index === 0}
-            description={option.description}
-            isDefault={option.isDefault}
-            disabled={locked}
-            onPick={() => traits.changeSelect(control.descriptor, option.id)}
-          />
-        ))
-      )}
+      ))}
     </div>
   );
 }

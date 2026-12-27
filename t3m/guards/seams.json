@@ -230,10 +230,10 @@
       ]
     },
     {
-      "id": "P1.quota.effort-slider",
+      "id": "P1.quota.effort-official-pure",
       "priority": "P1",
       "file": "apps/web/src/components/chat/ComposerModelEffort.tsx",
-      "mustInclude": ["T3mEffortSlider"]
+      "mustNotInclude": ["T3mEffortSlider"]
     },
     {
       "id": "P1.quota.model-picker-badges",

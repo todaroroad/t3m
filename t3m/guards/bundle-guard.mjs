@@ -5,26 +5,26 @@
  * Scans compiled `apps/server/dist` to guarantee zero silent feature drops after
  * upstream builds, compiler upgrades, or post-build bundle patching.
  */
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import * as NodeChildProcess from "node:child_process";
+import * as NodeURL from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "../..");
-const distDir = path.resolve(process.argv[2] || path.join(repoRoot, "apps/server/dist"));
-const clientDir = path.join(distDir, "client");
-const assetsDir = path.join(clientDir, "assets");
-const t3mStaticDir = path.join(clientDir, "t3m");
+const __dirname = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
+const repoRoot = NodePath.resolve(__dirname, "../..");
+const distDir = NodePath.resolve(process.argv[2] || NodePath.join(repoRoot, "apps/server/dist"));
+const clientDir = NodePath.join(distDir, "client");
+const assetsDir = NodePath.join(clientDir, "assets");
+const t3mStaticDir = NodePath.join(clientDir, "t3m");
 
 const errors = [];
 
 // 1. Static /t3m/* assets + index.html links
-const indexHtmlPath = path.join(clientDir, "index.html");
-if (!fs.existsSync(indexHtmlPath)) {
+const indexHtmlPath = NodePath.join(clientDir, "index.html");
+if (!NodeFS.existsSync(indexHtmlPath)) {
   errors.push(`Missing ${indexHtmlPath}`);
 } else {
-  const html = fs.readFileSync(indexHtmlPath, "utf8");
+  const html = NodeFS.readFileSync(indexHtmlPath, "utf8");
   for (const ref of ["/t3m/quota-ui.css", "/t3m/quota-runtime.js", "/t3m/t3m-enhancer.js"]) {
     if (!html.includes(ref)) {
       errors.push(`dist/client/index.html missing reference: ${ref}`);
@@ -33,27 +33,27 @@ if (!fs.existsSync(indexHtmlPath)) {
 }
 
 for (const name of ["quota-ui.css", "quota-runtime.js", "t3m-enhancer.js"]) {
-  const full = path.join(t3mStaticDir, name);
-  if (!fs.existsSync(full)) {
+  const full = NodePath.join(t3mStaticDir, name);
+  if (!NodeFS.existsSync(full)) {
     errors.push(`Missing dist static asset: client/t3m/${name}`);
     continue;
   }
-  const source = path.join(repoRoot, "apps/web/public/t3m", name);
-  if (!fs.readFileSync(full).equals(fs.readFileSync(source))) {
+  const source = NodePath.join(repoRoot, "apps/web/public/t3m", name);
+  if (!NodeFS.readFileSync(full).equals(NodeFS.readFileSync(source))) {
     errors.push("Built static asset differs from source: " + name);
   }
   if (name.endsWith(".js")) {
     try {
-      execFileSync(process.execPath, ["--check", full], { stdio: "pipe" });
+      NodeChildProcess.execFileSync(process.execPath, ["--check", full], { stdio: "pipe" });
     } catch (err) {
       errors.push(`Syntax error in client/t3m/${name}: ${err.stderr?.toString() || err.message}`);
     }
   }
 }
 
-const quotaRuntimePath = path.join(t3mStaticDir, "quota-runtime.js");
-if (fs.existsSync(quotaRuntimePath)) {
-  const qr = fs.readFileSync(quotaRuntimePath, "utf8");
+const quotaRuntimePath = NodePath.join(t3mStaticDir, "quota-runtime.js");
+if (NodeFS.existsSync(quotaRuntimePath)) {
+  const qr = NodeFS.readFileSync(quotaRuntimePath, "utf8");
   if (qr.includes("/^antigravity$/i")) {
     errors.push("client/t3m/quota-runtime.js still contains forbidden /^antigravity$/i exclusion");
   }
@@ -65,9 +65,9 @@ if (fs.existsSync(quotaRuntimePath)) {
   }
 }
 
-const enhancerPath = path.join(t3mStaticDir, "t3m-enhancer.js");
-if (fs.existsSync(enhancerPath)) {
-  const enh = fs.readFileSync(enhancerPath, "utf8");
+const enhancerPath = NodePath.join(t3mStaticDir, "t3m-enhancer.js");
+if (NodeFS.existsSync(enhancerPath)) {
+  const enh = NodeFS.readFileSync(enhancerPath, "utf8");
   for (const required of [
     "t3m-enhancer-v410-style",
     "t3m:thread-favorites:v1",
@@ -98,7 +98,6 @@ const requiredBundleMarkers = [
   { id: "favorite-threads-view", marker: "favorite-threads-view" },
   { id: "thread-favorites-menu", marker: "添加到收藏夹" },
   { id: "topbar-quota", marker: "topbar-quota" },
-  { id: "effort-slider", marker: "effort-slider" },
   { id: "model-picker-quota", marker: "model-picker-quota" },
   { id: "usage-cny-root", marker: "usage-cny-root" },
   { id: "usage-cny-toggles", marker: "usage-cny-toggles" },
@@ -116,13 +115,13 @@ const requiredBundleMarkers = [
 
 const found = new Set();
 let scannedChunks = 0;
-if (!fs.existsSync(assetsDir)) {
+if (!NodeFS.existsSync(assetsDir)) {
   errors.push(`Missing ${assetsDir}`);
 } else {
-  for (const f of fs.readdirSync(assetsDir)) {
+  for (const f of NodeFS.readdirSync(assetsDir)) {
     if (!f.endsWith(".js")) continue;
     scannedChunks++;
-    const content = fs.readFileSync(path.join(assetsDir, f), "utf8");
+    const content = NodeFS.readFileSync(NodePath.join(assetsDir, f), "utf8");
     for (const item of requiredBundleMarkers) {
       if (found.has(item.id)) continue;
       if ("pattern" in item ? item.pattern.test(content) : content.includes(item.marker)) {
@@ -142,9 +141,9 @@ for (const item of requiredBundleMarkers) {
 
 // 3. Server dist custom_api check
 let foundCustomApi = false;
-for (const f of fs.readdirSync(distDir)) {
+for (const f of NodeFS.readdirSync(distDir)) {
   if (!f.endsWith(".mjs")) continue;
-  const content = fs.readFileSync(path.join(distDir, f), "utf8");
+  const content = NodeFS.readFileSync(NodePath.join(distDir, f), "utf8");
   if (content.includes("custom_api")) {
     foundCustomApi = true;
     break;

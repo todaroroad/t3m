@@ -102,7 +102,6 @@
         "apps/web/index.html",
         "apps/web/public/t3m/",
         "apps/web/src/t3m/quota/",
-        "apps/web/src/components/chat/ComposerModelEffort.tsx",
         "apps/web/src/components/chat/ModelListRow.tsx",
         "apps/web/src/components/usage/UsagePage.tsx",
         "apps/web/src/components/usage/UsageProviderChart.tsx",

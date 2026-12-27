@@ -111,8 +111,20 @@
   padding: 1px 2px;
 }
 .t3-topbar-quota-strip[data-overflowing="1"] {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 8px,
+    #000 calc(100% - 8px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 8px,
+    #000 calc(100% - 8px),
+    transparent 100%
+  );
   padding-left: 6px;
   padding-right: 6px;
 }
@@ -137,7 +149,9 @@
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 .t3-topbar-pill:hover {
   background: color-mix(in oklab, var(--muted) 92%, transparent);
@@ -168,15 +182,33 @@
   opacity: 0.62;
   font-size: 9.5px;
 }
-.t3-q-ok { color: #047857; }
-.t3-q-warn { color: #b45309; }
-.t3-q-danger { color: #dc2626; }
-.dark .t3-q-ok { color: #10b981; }
-.dark .t3-q-warn { color: #f59e0b; }
-.dark .t3-q-danger { color: #ef4444; }
-.t3-q-dot-ok { background: #10b981; }
-.t3-q-dot-warn { background: #f59e0b; }
-.t3-q-dot-danger { background: #ef4444; }
+.t3-q-ok {
+  color: #047857;
+}
+.t3-q-warn {
+  color: #b45309;
+}
+.t3-q-danger {
+  color: #dc2626;
+}
+.dark .t3-q-ok {
+  color: #10b981;
+}
+.dark .t3-q-warn {
+  color: #f59e0b;
+}
+.dark .t3-q-danger {
+  color: #ef4444;
+}
+.t3-q-dot-ok {
+  background: #10b981;
+}
+.t3-q-dot-warn {
+  background: #f59e0b;
+}
+.t3-q-dot-danger {
+  background: #ef4444;
+}
 .t3-mp-quota-badge {
   display: inline-flex;
   align-items: center;
@@ -282,121 +314,22 @@
   background: color-mix(in oklab, var(--muted) 65%, transparent);
   border-color: color-mix(in oklab, var(--border) 70%, transparent);
 }
-.t3-cosmic-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.55rem 0.6rem 0.6rem;
-  border-radius: 0.72rem;
-  border: 1px solid color-mix(in oklab, var(--border) 82%, transparent);
-  background: color-mix(in oklab, var(--background) 72%, var(--muted));
-  user-select: none;
-}
-.t3-cosmic-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.4rem;
-}
-.t3-cosmic-title-row {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--foreground);
-  line-height: 1.2;
-}
-.t3-cosmic-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: var(--t3-ef-c, #38bdf8);
-  box-shadow: 0 0 8px var(--t3-ef-c, #38bdf8);
-  flex-shrink: 0;
-}
-.t3-cosmic-sub {
-  margin-top: 2px;
-  font-size: 10.5px;
-  color: var(--muted-foreground);
-  line-height: 1.25;
-}
-.t3-cosmic-tiers {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  padding: 0.1rem 0.35rem;
-  border-radius: 9999px;
-  background: color-mix(in oklab, var(--foreground) 7%, transparent);
-}
-.t3-cosmic-canvas-box {
-  position: relative;
-  height: 38px;
-  width: 100%;
-  border-radius: 9999px;
-  overflow: hidden;
-  cursor: pointer;
-  touch-action: none;
-  background: color-mix(in oklab, var(--card, var(--popover)) 88%, var(--foreground) 4%);
-  border: 1px solid color-mix(in oklab, var(--t3-ef-c, var(--primary)) 36%, var(--border));
-  box-shadow: inset 0 1px 4px color-mix(in oklab, var(--foreground) 10%, transparent), 0 0 12px color-mix(in oklab, var(--t3-ef-c, var(--primary)) 18%, transparent);
-}
-.dark .t3-cosmic-canvas-box {
-  background: color-mix(in oklab, var(--card, var(--popover)) 82%, #000000 18%);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.56), 0 0 14px color-mix(in oklab, var(--t3-ef-c, var(--primary)) 22%, transparent);
-}
-.t3-cosmic-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.t3-cosmic-stops {
-  display: grid;
-  gap: 0.18rem;
-}
-.t3-cosmic-stop {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 1.45rem;
-  padding: 0 0.2rem;
-  border-radius: 0.42rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-size: 10.5px;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
-  min-width: 0;
-  white-space: nowrap;
-}
-.t3-cosmic-stop:hover:not(:disabled) {
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--foreground) 7%, transparent);
-}
-.t3-cosmic-stop[aria-checked="true"] {
-  color: var(--foreground);
-  font-weight: 700;
-  background: color-mix(in oklab, var(--foreground) 14%, transparent);
-  border-color: color-mix(in oklab, var(--t3-ef-c, #38bdf8) 45%, var(--border));
-  box-shadow: 0 0 8px color-mix(in oklab, var(--t3-ef-c, #38bdf8) 22%, transparent);
-}
-.t3-cosmic-stop:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-[data-chat-composer-footer="true"] [data-chat-composer-actions="right"] button[type="submit"]:not(:disabled),
+[data-chat-composer-footer="true"]
+  [data-chat-composer-actions="right"]
+  button[type="submit"]:not(:disabled),
 button[data-chat-composer-transition-actions="true"]:not(:disabled) {
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
   color: #ffffff !important;
   border-color: transparent !important;
   box-shadow: 0 2px 12px rgba(249, 115, 22, 0.42) !important;
-  transition: transform 120ms ease, box-shadow 140ms ease, filter 140ms ease !important;
+  transition:
+    transform 120ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease !important;
 }
-[data-chat-composer-footer="true"] [data-chat-composer-actions="right"] button[type="submit"]:not(:disabled):hover,
+[data-chat-composer-footer="true"]
+  [data-chat-composer-actions="right"]
+  button[type="submit"]:not(:disabled):hover,
 button[data-chat-composer-transition-actions="true"]:not(:disabled):hover {
   filter: brightness(1.08);
   box-shadow: 0 3px 16px rgba(249, 115, 22, 0.58) !important;

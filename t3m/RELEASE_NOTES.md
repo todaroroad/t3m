@@ -2,6 +2,13 @@
 
 > **发版规范**：每次向 `main` 推送改动触发发版前，请在下方 `## 待发布`（或对应 `## vX.Y.Z`）小节写明本次中文更新要点；GitHub Actions 发版时会自动提取该说明写入 GitHub Release 页面（若为夜间自动同步官方上游，则自动汇总合并版本与提交记录）。
 
+## v1.18.1
+
+- **模型选择器推理强度栏恢复官方原生纵向列表**：
+  - 移除魔改的太空曲速加速条（`T3mEffortSlider`）及相关 `.t3-cosmic-*` 样式，将 `ComposerModelEffort.tsx` 还原为与官方 `v0.1.18` 一致的原生纵向单选列表；
+  - 彻底解决 GPT-6.3 Astra 7 档推理强度（`Low / Medium / High / Extra High / Max / Ultra / Persistent`）下将 `Ultra` 误标为 `Max`、`Persistent` 横向重叠溢出以及滑块动画 2 秒后自动停帧的问题，恢复官方 `Default` 标识、勾号反馈与方向键逐行切换；
+  - 同步更新 `t3m/layers.json` 与三项守门脚本（新增 `P1.quota.effort-official-pure` 防止旧加速条回流）。
+
 ## v1.18.0
 
 - **品牌与仓库彻底独立为 T3M（`todaroroad/t3m`）**：
