@@ -130,6 +130,10 @@ import {
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import {
+  resolveHeaderAssistantMessages,
+  selectAssistantCollapseTargets,
+} from "../t3m/chat/responseCollapse.logic";
+import {
   runStateSelector,
   selectCompactionRows,
   selectConversationRows,
@@ -147,7 +151,6 @@ import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
 import { ChatBannerLane } from "./chat/ChatBannerLane";
-import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import {
@@ -800,6 +803,10 @@ export default function ChatView(props: ChatViewProps) {
   const serverConversationRows = useQuietThreadVisibleTurnItemsValue(
     routeThreadDetailRef,
     selectConversationRows,
+  );
+  const serverAssistantCollapseTargets = useQuietThreadVisibleTurnItemsValue(
+    routeThreadDetailRef,
+    selectAssistantCollapseTargets,
   );
   const serverCompactionRows = useQuietThreadVisibleTurnItemsValue(
     routeThreadDetailRef,
@@ -4008,36 +4015,12 @@ export default function ChatView(props: ChatViewProps) {
         message.inputIntent === "queued_turn" &&
         !serverProjection?.messages.some((committed) => committed.id === message.id),
     );
-  const headerAssistantMessages = (() => {
-    const seen = new Set<string>();
-    const out: Array<{ readonly id: string; readonly createdAt: string }> = [];
-    if (isServerThread) {
-      for (const row of serverConversationRows) {
-        const item = row.item;
-        if (item.type !== "assistant_message" || (item.streaming && isWorking)) continue;
-        const id = item.messageId;
-        if (!id || seen.has(id)) continue;
-        seen.add(id);
-        const instant = item.startedAt ?? item.completedAt;
-        const createdAt =
-          instant !== null ? DateTime.formatIso(instant) : new Date(0).toISOString();
-        out.push({ id, createdAt });
-      }
-    }
-    for (const entry of timelineEntries) {
-      if (
-        entry.kind === "message" &&
-        entry.message.role === "assistant" &&
-        (!entry.message.streaming || !isWorking) &&
-        entry.message.text.trim().length > 0 &&
-        !seen.has(entry.message.id)
-      ) {
-        seen.add(entry.message.id);
-        out.push({ id: entry.message.id, createdAt: entry.message.createdAt });
-      }
-    }
-    return out;
-  })();
+  const headerAssistantMessages = resolveHeaderAssistantMessages({
+    isServerThread,
+    isWorking,
+    serverTargets: serverAssistantCollapseTargets,
+    timelineEntries,
+  });
   const threadOwesWorkStable = useStableCallback(
     () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
   );

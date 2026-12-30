@@ -7,7 +7,7 @@
  *  4) Turn-Fold & Live Working Row Model + Token Usage Pills + Hi-Res Vinyl Glass Audio Preview Deck CSS
  */
 (() => {
-  'use strict';
+  "use strict";
 
   const initEnhancer = () => {
     if (window.__T3_WEB_ENHANCER_CLEANUP__) {
@@ -17,99 +17,100 @@
     }
 
     const RAIL_WIDTH = 68;
-    const COMPLETED_LIST_KEY = 't3m:completed-threads:v1';
-    const RAIL_ORDER_KEY = 't3m:project-rail-order:v1';
-    const THREAD_FAVORITES_KEY = 't3m:thread-favorites:v1';
-    const RAIL_UTILITY_ORDER_KEY = 't3m:rail-utility-order:v1';
-    const RAIL_UTILITY_TOP_SET_KEY = 't3m:rail-utility-top:v1';
-    const DEFAULT_UTILITY_ORDER = ['__notify__', '__export__'];
+    const COMPLETED_LIST_KEY = "t3m:completed-threads:v1";
+    const RAIL_ORDER_KEY = "t3m:project-rail-order:v1";
+    const THREAD_FAVORITES_KEY = "t3m:thread-favorites:v1";
+    const RAIL_UTILITY_ORDER_KEY = "t3m:rail-utility-order:v1";
+    const RAIL_UTILITY_TOP_SET_KEY = "t3m:rail-utility-top:v1";
+    const RAIL_SECTION_COLLAPSE_KEY = "t3m:rail-section-collapse:v1";
+    const DEFAULT_UTILITY_ORDER = ["__notify__", "__export__"];
     const IS_ELECTRON = Boolean(window.desktopBridge);
 
     const MODEL_NAMES = {
-      'gemini-4-carbon': 'Gemini 4 Carbon',
-      'gemini-4-neon': 'Gemini 4 Neon',
-      'gemini-4-argon': 'Gemini 4 Argon',
-      'claude-opus-4-7': 'Claude Opus 4.7',
-      'claude-opus-4-6': 'Claude Opus 4.6',
-      'claude-sonnet-4-6': 'Claude Sonnet 4.6',
-      'gpt-5.4': 'GPT-5.4',
-      'gpt-5.3-codex': 'GPT-5.3 Codex',
+      "gemini-4-carbon": "Gemini 4 Carbon",
+      "gemini-4-neon": "Gemini 4 Neon",
+      "gemini-4-argon": "Gemini 4 Argon",
+      "claude-opus-4-7": "Claude Opus 4.7",
+      "claude-opus-4-6": "Claude Opus 4.6",
+      "claude-sonnet-4-6": "Claude Sonnet 4.6",
+      "gpt-5.4": "GPT-5.4",
+      "gpt-5.3-codex": "GPT-5.3 Codex",
     };
 
     const EFFORT_NAMES = {
-      minimal: 'Minimal',
-      low: 'Low',
-      medium: 'Medium',
-      high: 'High',
-      xhigh: 'XHigh',
-      max: 'Max',
-      ultrathink: 'Ultrathink',
+      minimal: "Minimal",
+      low: "Low",
+      medium: "Medium",
+      high: "High",
+      xhigh: "XHigh",
+      max: "Max",
+      ultrathink: "Ultrathink",
     };
 
     const COLOR_MAP = {
-      emerald: '#10b981',
-      green: '#22c55e',
-      lime: '#84cc16',
-      teal: '#14b8a6',
-      cyan: '#06b6d4',
-      sky: '#38bdf8',
-      blue: '#3b82f6',
-      indigo: '#6366f1',
-      violet: '#8b5cf6',
-      purple: '#a855f7',
-      fuchsia: '#d946ef',
-      pink: '#ec4899',
-      rose: '#f43f5e',
-      red: '#ef4444',
-      orange: '#f97316',
-      amber: '#f59e0b',
-      yellow: '#eab308',
-      gray: '#94a3b8',
+      emerald: "#10b981",
+      green: "#22c55e",
+      lime: "#84cc16",
+      teal: "#14b8a6",
+      cyan: "#06b6d4",
+      sky: "#38bdf8",
+      blue: "#3b82f6",
+      indigo: "#6366f1",
+      violet: "#8b5cf6",
+      purple: "#a855f7",
+      fuchsia: "#d946ef",
+      pink: "#ec4899",
+      rose: "#f43f5e",
+      red: "#ef4444",
+      orange: "#f97316",
+      amber: "#f59e0b",
+      yellow: "#eab308",
+      gray: "#94a3b8",
     };
 
     const FALLBACK_PALETTE = [
-      'sky',
-      'emerald',
-      'purple',
-      'amber',
-      'rose',
-      'cyan',
-      'lime',
-      'indigo',
-      'orange',
-      'teal',
-      'pink',
-      'blue',
+      "sky",
+      "emerald",
+      "purple",
+      "amber",
+      "rose",
+      "cyan",
+      "lime",
+      "indigo",
+      "orange",
+      "teal",
+      "pink",
+      "blue",
     ];
 
     const LUCIDE_SVGS = {
       all: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/>',
       layers:
         '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
-      'layers-3':
+      "layers-3":
         '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
-      'folder-code':
+      "folder-code":
         '<path d="M10 10.5 8 13l2 2.5"/><path d="m14 10.5 2 2.5-2 2.5"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
-      'folder-git-2':
+      "folder-git-2":
         '<path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"/><circle cx="13" cy="12" r="2"/><path d="M18 19c-2.8 0-5-2.2-5-5v8"/><circle cx="20" cy="19" r="2"/>',
       server:
         '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
-      'message-square-dashed':
+      "message-square-dashed":
         '<path d="M10 17H7l-4 4v-7"/><path d="M14 17h1"/><path d="M14 3h1"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 14v1a2 2 0 0 1-2 2"/><path d="M21 9v1"/><path d="M3 9v1"/><path d="M5 3a2 2 0 0 0-2 2"/><path d="M9 3h1"/>',
       folder:
         '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
       code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
-      'code-2': '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
+      "code-2": '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
       terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
       globe:
         '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
-      'globe-2':
+      "globe-2":
         '<path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3a2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/>',
       cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
       bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
       database:
         '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
-      'book-open':
+      "book-open":
         '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
       book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
       rocket:
@@ -122,7 +123,7 @@
         '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
       compass:
         '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
-      'graduation-cap':
+      "graduation-cap":
         '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
       clapperboard:
         '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
@@ -131,40 +132,45 @@
       image:
         '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
       cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
-      'git-branch':
+      "git-branch":
         '<line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
       bug: '<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>',
       bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
-      'file-text':
+      "file-text":
         '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
-      'file-spreadsheet':
+      "file-spreadsheet":
         '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
       monitor:
         '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
-      'volume-2':
+      "volume-2":
         '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
-      calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
-      'key-round':
+      calendar:
+        '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+      "key-round":
         '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
-      'shield-check':
+      "shield-check":
         '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
-      'flask-conical':
+      "flask-conical":
         '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
       film: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>',
       music:
         '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-      'audio-lines':
+      "audio-lines":
         '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
       palette:
         '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
       video:
         '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
       smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
-      'app-window': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
-      'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
-      'pen-line': '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
-      workflow: '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
+      "app-window":
+        '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
+      "trending-up":
+        '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+      "pen-line":
+        '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+      workflow:
+        '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
       archive:
         '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
       inbox:
@@ -178,92 +184,145 @@
       package:
         '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
       gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
-      'chart-no-axes-column': '<line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>',
-      presentation: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+      "chart-no-axes-column":
+        '<line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>',
+      presentation:
+        '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
       sparkles:
         '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
-      'sliders-horizontal':
+      "sliders-horizontal":
         '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
-      'folder-plus':
+      "folder-plus":
         '<path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
       bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
-      'check-circle':
-        '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+      "check-circle": '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
       pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
-      'pin-off':
+      "pin-off":
         '<path d="M12 17v5"/><path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89"/><path d="m2 2 20 20"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"/>',
-      'arrow-up': '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
-      'arrow-down': '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+      "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+      "arrow-down": '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
       download:
         '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
-      'folder-down':
+      "folder-down":
         '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m15 13-3 3-3-3"/>',
-      'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+      "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+      "chevron-down": '<path d="m6 9 6 6 6-6"/>',
       check: '<polyline points="20 6 9 17 4 12"/>',
-      'list-checks':
+      "list-checks":
         '<rect width="7" height="7" x="3" y="3" rx="1"/><path d="m4.5 6.5 1.5 1.5 2.5-3"/><path d="M14 5h7"/><path d="M14 9h7"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 16h7"/><path d="M14 20h7"/>',
-      'panel-top': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/>',
-      'folder-heart':
+      "panel-top": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/>',
+      "folder-heart":
         '<path d="M11 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v1.5"/><path d="M13.9 17.45c-1.2-1.2-1.14-2.8-.2-3.73a2.43 2.43 0 0 1 3.44 0l.36.34.36-.34a2.43 2.43 0 0 1 3.45.01c.95.95 1 2.53-.2 3.74L17.5 21Z"/>',
       plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
-      'trash-2':
+      "trash-2":
         '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
       search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
-      'link-2':
+      "link-2":
         '<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/>',
       x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     };
 
     const SEMANTIC_FOLDER_RULES = [
-      [/总控|控制台|中枢|control|dashboard|console|admin|hub/i, 'sliders-horizontal', 'amber'],
-      [/工作箱|ai[-_\s]?workspace|agent[-_\s]?box|workbench/i, 'folder-code', 'emerald'],
-      [/日常|每日|生活|日记|日程|待办|daily|life|journal|routine/i, 'sun', 'amber'],
-      [/资源|教程|书签|收藏|课程|导航|指南|手册|resource|tutorial|guide|bookmark|course/i, 'bookmark', 'cyan'],
-      [/越狱|红队|渗透|密钥|鉴权|权限|漏洞|jailbreak|redteam|exploit|auth/i, 'key-round', 'teal'],
-      [/安全|防护|合规|审计|加密|隐私|security|shield|audit|crypto/i, 'shield-check', 'emerald'],
-      [/逆向|反编译|二进制|脱壳|破解|固件|调试|reverse|decompile|binary|ida|ghidra/i, 'cpu', 'violet'],
-      [/大模型|本地模型|模型|推理|微调|训练|llm|ollama|vllm|comfy|lora|checkpoint/i, 'bot', 'purple'],
-      [/文献|论文|学术|科研|期刊|paper|literature|scholar/i, 'book-open', 'rose'],
-      [/学习|总结|汇总|知识库|笔记|读书|阅读|summary|study|note|wiki/i, 'file-text', 'indigo'],
-      [/生信|基因|组学|单细胞|转录|测序|蛋白|临床|医学|实验|bio|rna|dna|genom|clinic|med|lab/i, 'flask-conical', 'teal'],
-      [/视频|影视|短剧|分镜|动画|剪辑|漫剧|video|movie|film|anime|storyboard|toon/i, 'film', 'emerald'],
-      [/音乐|音频|歌曲|配音|播客|声学|编曲|music|audio|song|voice|tts|podcast/i, 'audio-lines', 'pink'],
-      [/图片|图像|画图|生图|视觉|摄影|设计|美术|海报|image|photo|design|art|ui|ux/i, 'palette', 'pink'],
-      [/软件|网站|网页|前端|站点|博客|门户|浏览器|web|site|frontend|portal|saas|app/i, 'globe-2', 'sky'],
-      [/手机|移动端|安卓|小程序|ios|android|mobile|apk/i, 'smartphone', 'blue'],
-      [/桌面|客户端|窗口|windows|mac|electron|desktop/i, 'app-window', 'blue'],
-      [/服务器|部署|运维|云|容器|节点|集群|代理|server|cloud|infra|devops|docker|vps|clash|proxy/i, 'server', 'cyan'],
-      [/数据库|数据|表格|爬虫|采集|统计|报表|data|sql|db|sheet|excel|crawl|analytics/i, 'database', 'blue'],
-      [/量化|交易|股票|基金|金融|行情|策略|回测|财务|账单|quant|trade|trading|finance|stock|billing/i, 'trending-up', 'amber'],
-      [/写作|内容|小说|文案|公众号|自媒体|剧本|创作|稿件|writing|content|novel|story|blog|post/i, 'pen-line', 'orange'],
-      [/工作流|自动化|定时|流水线|编排|workflow|automation|pipeline|cron/i, 'workflow', 'violet'],
-      [/归档|备份|历史|旧版|封存|回收|archive|backup|legacy|old|history/i, 'archive', 'lime'],
-      [/下载|临时|草稿|未归类|杂项|download|temp|tmp|scratch|inbox|misc/i, 'inbox', 'gray'],
-      [/索引|规则|规范|配置|预设|模板|index|rule|config|preset|template/i, 'layers-3', 'indigo'],
-      [/工具|插件|脚本|助手|效率|实用|tool|plugin|script|util|helper|cli/i, 'wrench', 'cyan'],
-      [/开发|代码|工程|编程|源码|仓库|框架|组件|dev|code|repo|sdk|lib|pkg/i, 'code-2', 'sky'],
+      [/总控|控制台|中枢|control|dashboard|console|admin|hub/i, "sliders-horizontal", "amber"],
+      [/工作箱|ai[-_\s]?workspace|agent[-_\s]?box|workbench/i, "folder-code", "emerald"],
+      [/日常|每日|生活|日记|日程|待办|daily|life|journal|routine/i, "sun", "amber"],
+      [
+        /资源|教程|书签|收藏|课程|导航|指南|手册|resource|tutorial|guide|bookmark|course/i,
+        "bookmark",
+        "cyan",
+      ],
+      [/越狱|红队|渗透|密钥|鉴权|权限|漏洞|jailbreak|redteam|exploit|auth/i, "key-round", "teal"],
+      [/安全|防护|合规|审计|加密|隐私|security|shield|audit|crypto/i, "shield-check", "emerald"],
+      [
+        /逆向|反编译|二进制|脱壳|破解|固件|调试|reverse|decompile|binary|ida|ghidra/i,
+        "cpu",
+        "violet",
+      ],
+      [
+        /大模型|本地模型|模型|推理|微调|训练|llm|ollama|vllm|comfy|lora|checkpoint/i,
+        "bot",
+        "purple",
+      ],
+      [/文献|论文|学术|科研|期刊|paper|literature|scholar/i, "book-open", "rose"],
+      [/学习|总结|汇总|知识库|笔记|读书|阅读|summary|study|note|wiki/i, "file-text", "indigo"],
+      [
+        /生信|基因|组学|单细胞|转录|测序|蛋白|临床|医学|实验|bio|rna|dna|genom|clinic|med|lab/i,
+        "flask-conical",
+        "teal",
+      ],
+      [
+        /视频|影视|短剧|分镜|动画|剪辑|漫剧|video|movie|film|anime|storyboard|toon/i,
+        "film",
+        "emerald",
+      ],
+      [
+        /音乐|音频|歌曲|配音|播客|声学|编曲|music|audio|song|voice|tts|podcast/i,
+        "audio-lines",
+        "pink",
+      ],
+      [
+        /图片|图像|画图|生图|视觉|摄影|设计|美术|海报|image|photo|design|art|ui|ux/i,
+        "palette",
+        "pink",
+      ],
+      [
+        /软件|网站|网页|前端|站点|博客|门户|浏览器|web|site|frontend|portal|saas|app/i,
+        "globe-2",
+        "sky",
+      ],
+      [/手机|移动端|安卓|小程序|ios|android|mobile|apk/i, "smartphone", "blue"],
+      [/桌面|客户端|窗口|windows|mac|electron|desktop/i, "app-window", "blue"],
+      [
+        /服务器|部署|运维|云|容器|节点|集群|代理|server|cloud|infra|devops|docker|vps|clash|proxy/i,
+        "server",
+        "cyan",
+      ],
+      [
+        /数据库|数据|表格|爬虫|采集|统计|报表|data|sql|db|sheet|excel|crawl|analytics/i,
+        "database",
+        "blue",
+      ],
+      [
+        /量化|交易|股票|基金|金融|行情|策略|回测|财务|账单|quant|trade|trading|finance|stock|billing/i,
+        "trending-up",
+        "amber",
+      ],
+      [
+        /写作|内容|小说|文案|公众号|自媒体|剧本|创作|稿件|writing|content|novel|story|blog|post/i,
+        "pen-line",
+        "orange",
+      ],
+      [/工作流|自动化|定时|流水线|编排|workflow|automation|pipeline|cron/i, "workflow", "violet"],
+      [/归档|备份|历史|旧版|封存|回收|archive|backup|legacy|old|history/i, "archive", "lime"],
+      [/下载|临时|草稿|未归类|杂项|download|temp|tmp|scratch|inbox|misc/i, "inbox", "gray"],
+      [/索引|规则|规范|配置|预设|模板|index|rule|config|preset|template/i, "layers-3", "indigo"],
+      [/工具|插件|脚本|助手|效率|实用|tool|plugin|script|util|helper|cli/i, "wrench", "cyan"],
+      [/开发|代码|工程|编程|源码|仓库|框架|组件|dev|code|repo|sdk|lib|pkg/i, "code-2", "sky"],
     ];
 
     const SEMANTIC_FALLBACK_SPECS = [
-      ['folder-code', 'sky'],
-      ['layers-3', 'indigo'],
-      ['sparkles', 'purple'],
-      ['blocks', 'emerald'],
-      ['lightbulb', 'amber'],
-      ['folder-git-2', 'cyan'],
-      ['package', 'orange'],
-      ['gauge', 'teal'],
-      ['terminal', 'blue'],
-      ['chart-no-axes-column', 'rose'],
+      ["folder-code", "sky"],
+      ["layers-3", "indigo"],
+      ["sparkles", "purple"],
+      ["blocks", "emerald"],
+      ["lightbulb", "amber"],
+      ["folder-git-2", "cyan"],
+      ["package", "orange"],
+      ["gauge", "teal"],
+      ["terminal", "blue"],
+      ["chart-no-axes-column", "rose"],
     ];
 
     function resolveSemanticProjectIcon(title) {
-      const cleaned = String(title || '').normalize('NFKC').trim();
-      if (!cleaned) return { name: 'folder', color: 'sky' };
+      const cleaned = String(title || "")
+        .normalize("NFKC")
+        .trim();
+      if (!cleaned) return { name: "folder", color: "sky" };
       for (const [re, name, color] of SEMANTIC_FOLDER_RULES) {
         if (re.test(cleaned)) return { name, color };
       }
-      const pair = SEMANTIC_FALLBACK_SPECS[hashString(cleaned.toLowerCase()) % SEMANTIC_FALLBACK_SPECS.length];
+      const pair =
+        SEMANTIC_FALLBACK_SPECS[hashString(cleaned.toLowerCase()) % SEMANTIC_FALLBACK_SPECS.length];
       return { name: pair[0], color: pair[1] };
     }
 
@@ -282,9 +341,9 @@
     }
 
     function pickMonogramGlyph(title) {
-      if (!title) return 'P';
+      if (!title) return "P";
       const cleaned = title.trim();
-      const first = [...cleaned][0] || 'P';
+      const first = [...cleaned][0] || "P";
       if (/^[a-z]$/i.test(first)) {
         const two = cleaned.slice(0, 2);
         return /^[a-z]{2}$/i.test(two) ? two.toUpperCase() : first.toUpperCase();
@@ -293,25 +352,25 @@
     }
 
     function shortRailLabel(label) {
-      if (!label) return '';
-      if (label === 'No project' || label === '无项目') return '未归类';
-      if (label === 'Downloads') return '下载';
-      if (label === 'Dropbox下载') return 'Dropbox';
+      if (!label) return "";
+      if (label === "No project" || label === "无项目") return "未归类";
+      if (label === "Downloads") return "下载";
+      if (label === "Dropbox下载") return "Dropbox";
       return label;
     }
 
     function fmtTok(n) {
-      if (typeof n !== 'number' || !Number.isFinite(n)) return null;
-      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, '')}M`;
-      if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}k`;
+      if (typeof n !== "number" || !Number.isFinite(n)) return null;
+      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}M`;
+      if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
       return String(Math.round(n));
     }
 
     function fmtDuration(startedAt, completedAt) {
-      if (!startedAt) return '';
+      if (!startedAt) return "";
       const t0 = Date.parse(startedAt);
       const t1 = completedAt ? Date.parse(completedAt) : Date.now();
-      if (!Number.isFinite(t0) || !Number.isFinite(t1) || t1 <= t0) return '';
+      if (!Number.isFinite(t0) || !Number.isFinite(t1) || t1 <= t0) return "";
       const sec = Math.max(1, Math.round((t1 - t0) / 1000));
       if (sec < 60) return `${sec}s`;
       const m = Math.floor(sec / 60);
@@ -324,9 +383,9 @@
     function fmtClockTime(ts) {
       try {
         const d = new Date(ts);
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
       } catch {
-        return '';
+        return "";
       }
     }
 
@@ -337,7 +396,7 @@
       const base = MODEL_NAMES[rawSlug] || rawSlug;
       const opts = Array.isArray(run.modelSelection?.options) ? run.modelSelection.options : [];
       const effortOpt = opts.find(
-        (o) => o && (o.id === 'thought_level' || o.id === 'effort' || o.id === 'reasoningEffort')
+        (o) => o && (o.id === "thought_level" || o.id === "effort" || o.id === "reasoningEffort"),
       );
       const rawEffort = effortOpt?.value ? String(effortOpt.value) : null;
       const effort = rawEffort ? EFFORT_NAMES[rawEffort.toLowerCase()] || rawEffort : null;
@@ -364,9 +423,9 @@
       } catch {}
     }
 
-    const DISMISSED_COMPLETED_KEY = 't3m:dismissed-completed:v1';
+    const DISMISSED_COMPLETED_KEY = "t3m:dismissed-completed:v1";
     let isPressingNotifPopover = false;
-    let lastNotifRenderSig = '';
+    let lastNotifRenderSig = "";
     let cachedDismissedCompletedMap = null;
     let cachedAckAttentionMap = null;
     let cachedExportEnabled = null;
@@ -376,26 +435,26 @@
 
     function getEffectiveRoutePath() {
       try {
-        const rawHash = window.location.hash || '';
-        if (rawHash.startsWith('#/')) {
+        const rawHash = window.location.hash || "";
+        if (rawHash.startsWith("#/")) {
           const withoutHash = rawHash.slice(1);
-          const qIdx = withoutHash.indexOf('?');
-          const hIdx = withoutHash.indexOf('#');
+          const qIdx = withoutHash.indexOf("?");
+          const hIdx = withoutHash.indexOf("#");
           let end = withoutHash.length;
           if (qIdx >= 0 && qIdx < end) end = qIdx;
           if (hIdx >= 0 && hIdx < end) end = hIdx;
-          return withoutHash.slice(0, end) || '/';
+          return withoutHash.slice(0, end) || "/";
         }
       } catch {}
-      return window.location.pathname || '/';
+      return window.location.pathname || "/";
     }
 
     function isModalRoutePath(path) {
       return (
-        path === '/settings' ||
-        path.startsWith('/settings/') ||
-        path === '/usage' ||
-        path.startsWith('/usage/')
+        path === "/settings" ||
+        path.startsWith("/settings/") ||
+        path === "/usage" ||
+        path.startsWith("/usage/")
       );
     }
 
@@ -404,24 +463,24 @@
       '[data-slot="alert-dialog-popup"]:not([data-closed]):not([hidden])',
       '[data-slot="command-dialog-popup"]:not([data-closed]):not([hidden])',
       '[data-project-scope-popup="true"]:not([data-closed]):not([hidden])',
-    ].join(', ');
+    ].join(", ");
 
     const MODAL_AUTO_CLOSE_SELECTOR = [
       BLOCKING_MODAL_OVERLAY_SELECTOR,
       '[data-slot="combobox-popup"][data-open]',
-    ].join(', ');
+    ].join(", ");
 
     function isBlockingModalOpen() {
       return Boolean(
         isModalRoutePath(getEffectiveRoutePath()) ||
-          document.querySelector(BLOCKING_MODAL_OVERLAY_SELECTOR)
+        document.querySelector(BLOCKING_MODAL_OVERLAY_SELECTOR),
       );
     }
 
     function setFloatingOpenState(el, isOpen) {
       if (!el) return;
-      el.setAttribute('data-open', isOpen ? '1' : '0');
-      el.classList.toggle('is-open', Boolean(isOpen));
+      el.setAttribute("data-open", isOpen ? "1" : "0");
+      el.classList.toggle("is-open", Boolean(isOpen));
     }
 
     function readDismissedCompletedMap() {
@@ -434,7 +493,7 @@
         }
         const parsed = JSON.parse(raw);
         cachedDismissedCompletedMap =
-          parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+          parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
         return cachedDismissedCompletedMap;
       } catch {
         cachedDismissedCompletedMap = {};
@@ -443,13 +502,13 @@
     }
 
     function markDismissedCompleted(entriesObj) {
-      if (!entriesObj || typeof entriesObj !== 'object') return;
+      if (!entriesObj || typeof entriesObj !== "object") return;
       const keys = Object.keys(entriesObj);
       if (!keys.length) return;
       try {
         const cur = { ...readDismissedCompletedMap() };
         for (const k of keys) {
-          cur[k] = String(entriesObj[k] || 'dismissed');
+          cur[k] = String(entriesObj[k] || "dismissed");
         }
         const trimmed = Object.fromEntries(Object.entries(cur).slice(-300));
         cachedDismissedCompletedMap = trimmed;
@@ -463,19 +522,19 @@
       saveCompletedList();
       invalidateRailSignatures();
       renderProjectRail();
-      if (document.getElementById('t3-notif-popover')?.getAttribute('data-open') === '1') {
+      if (document.getElementById("t3-notif-popover")?.getAttribute("data-open") === "1") {
         renderNotifPopoverContent(forcePopover);
       }
     }
 
-    const THREAD_EXPORT_ENABLED_KEY = 't3m:thread-export-enabled:v1';
-    const THREAD_EXPORT_PREFS_KEY = 't3m:thread-export-prefs:v1';
+    const THREAD_EXPORT_ENABLED_KEY = "t3m:thread-export-enabled:v1";
+    const THREAD_EXPORT_PREFS_KEY = "t3m:thread-export-prefs:v1";
     function getExportBridge() {
       return window.__t3mThreadExport || null;
     }
     function isThreadExportEnabled() {
       const bridge = getExportBridge();
-      if (bridge && typeof bridge.isEnabled === 'function') {
+      if (bridge && typeof bridge.isEnabled === "function") {
         try {
           return Boolean(bridge.isEnabled());
         } catch {}
@@ -483,7 +542,7 @@
       if (cachedExportEnabled !== null) return cachedExportEnabled;
       try {
         const raw = localStorage.getItem(THREAD_EXPORT_ENABLED_KEY);
-        cachedExportEnabled = raw === null ? true : raw !== '0' && raw !== 'false';
+        cachedExportEnabled = raw === null ? true : raw !== "0" && raw !== "false";
         return cachedExportEnabled;
       } catch {
         cachedExportEnabled = true;
@@ -494,17 +553,19 @@
       cachedExportEnabled = Boolean(next);
       try {
         const bridge = getExportBridge();
-        if (bridge && typeof bridge.setEnabled === 'function') {
+        if (bridge && typeof bridge.setEnabled === "function") {
           bridge.setEnabled(next);
         } else {
-          localStorage.setItem(THREAD_EXPORT_ENABLED_KEY, next ? '1' : '0');
-          window.dispatchEvent(new CustomEvent('t3m:thread-export-changed', { detail: { enabled: next } }));
+          localStorage.setItem(THREAD_EXPORT_ENABLED_KEY, next ? "1" : "0");
+          window.dispatchEvent(
+            new CustomEvent("t3m:thread-export-changed", { detail: { enabled: next } }),
+          );
         }
       } catch {}
     }
     function readExportPrefsFromRail() {
       const bridge = getExportBridge();
-      if (bridge && typeof bridge.getPreferences === 'function') {
+      if (bridge && typeof bridge.getPreferences === "function") {
         try {
           return bridge.getPreferences();
         } catch {}
@@ -513,22 +574,24 @@
         const raw = localStorage.getItem(THREAD_EXPORT_PREFS_KEY);
         const parsed = raw ? JSON.parse(raw) : {};
         return {
-          format: parsed?.format === 'md' ? 'md' : 'html',
+          format: parsed?.format === "md" ? "md" : "html",
           multiBundleMode:
-            parsed?.multiBundleMode === 'merged' || parsed?.multiBundleMode === 'separate'
+            parsed?.multiBundleMode === "merged" || parsed?.multiBundleMode === "separate"
               ? parsed.multiBundleMode
-              : 'zip',
-          loadFullHistory: typeof parsed?.loadFullHistory === 'boolean' ? parsed.loadFullHistory : true,
-          includeReasoning: typeof parsed?.includeReasoning === 'boolean' ? parsed.includeReasoning : true,
+              : "zip",
+          loadFullHistory:
+            typeof parsed?.loadFullHistory === "boolean" ? parsed.loadFullHistory : true,
+          includeReasoning:
+            typeof parsed?.includeReasoning === "boolean" ? parsed.includeReasoning : true,
           includeToolSummary:
-            typeof parsed?.includeToolSummary === 'boolean' ? parsed.includeToolSummary : false,
+            typeof parsed?.includeToolSummary === "boolean" ? parsed.includeToolSummary : false,
           inlineImagesBase64:
-            typeof parsed?.inlineImagesBase64 === 'boolean' ? parsed.inlineImagesBase64 : true,
+            typeof parsed?.inlineImagesBase64 === "boolean" ? parsed.inlineImagesBase64 : true,
         };
       } catch {
         return {
-          format: 'html',
-          multiBundleMode: 'zip',
+          format: "html",
+          multiBundleMode: "zip",
           loadFullHistory: true,
           includeReasoning: true,
           includeToolSummary: false,
@@ -538,7 +601,7 @@
     }
     function updateExportPrefsFromRail(patch) {
       const bridge = getExportBridge();
-      if (bridge && typeof bridge.updatePreferences === 'function') {
+      if (bridge && typeof bridge.updatePreferences === "function") {
         try {
           return bridge.updatePreferences(patch);
         } catch {}
@@ -546,7 +609,7 @@
       const next = { ...readExportPrefsFromRail(), ...patch };
       try {
         localStorage.setItem(THREAD_EXPORT_PREFS_KEY, JSON.stringify(next));
-        window.dispatchEvent(new CustomEvent('t3m:thread-export-prefs-changed', { detail: next }));
+        window.dispatchEvent(new CustomEvent("t3m:thread-export-prefs-changed", { detail: next }));
       } catch {}
       return next;
     }
@@ -554,14 +617,14 @@
     function readAckAttentionMapFromStorage() {
       if (cachedAckAttentionMap !== null) return cachedAckAttentionMap;
       try {
-        const raw = localStorage.getItem('t3m:ack-attention:v1');
+        const raw = localStorage.getItem("t3m:ack-attention:v1");
         if (!raw) {
           cachedAckAttentionMap = {};
           return cachedAckAttentionMap;
         }
         const parsed = JSON.parse(raw);
         cachedAckAttentionMap =
-          parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+          parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
         return cachedAckAttentionMap;
       } catch {
         cachedAckAttentionMap = {};
@@ -570,14 +633,14 @@
     }
 
     function acknowledgeThreadsInStorage(entriesObj, notifyReact = true) {
-      if (!entriesObj || typeof entriesObj !== 'object') return;
+      if (!entriesObj || typeof entriesObj !== "object") return;
       const keys = Object.keys(entriesObj);
       if (!keys.length) return;
       try {
         const cur = { ...readAckAttentionMapFromStorage() };
         let changed = false;
         for (const k of keys) {
-          const tok = String(entriesObj[k] || 'ack');
+          const tok = String(entriesObj[k] || "ack");
           if (cur[k] !== tok) {
             cur[k] = tok;
             changed = true;
@@ -587,11 +650,11 @@
           const trimmed = Object.fromEntries(Object.entries(cur).slice(-200));
           cachedAckAttentionMap = trimmed;
           ackCacheVer++;
-          localStorage.setItem('t3m:ack-attention:v1', JSON.stringify(trimmed));
+          localStorage.setItem("t3m:ack-attention:v1", JSON.stringify(trimmed));
         }
       } catch {}
       const bridge = window.__t3mProjectRailBridge;
-      if (bridge && typeof bridge.markThreadVisited === 'function') {
+      if (bridge && typeof bridge.markThreadVisited === "function") {
         const nowIso = new Date().toISOString();
         for (const k of keys) {
           try {
@@ -601,7 +664,7 @@
       }
       if (notifyReact) {
         try {
-          window.dispatchEvent(new CustomEvent('t3m:ack-attention-sync'));
+          window.dispatchEvent(new CustomEvent("t3m:ack-attention-sync"));
         } catch {}
       }
     }
@@ -609,17 +672,26 @@
     function isWorkflowThreadRecord(t) {
       return Boolean(
         t &&
-          (t.workflowRun != null ||
-            t.lineage?.workflowStep === true ||
-            String(t.id || '').startsWith('workflow:'))
+        (t.workflowRun != null ||
+          t.lineage?.workflowStep === true ||
+          String(t.id || "").startsWith("workflow:")),
       );
     }
 
     function readActiveRouteScopedKey() {
       try {
-        const segs = getEffectiveRoutePath().split('/').filter(Boolean);
+        const segs = getEffectiveRoutePath().split("/").filter(Boolean);
         if (segs.length !== 2) return null;
-        const reserved = new Set(['settings', 'projects', 'pair', 'login', 'welcome', 'chat', 'workflows', 'usage']);
+        const reserved = new Set([
+          "settings",
+          "projects",
+          "pair",
+          "login",
+          "welcome",
+          "chat",
+          "workflows",
+          "usage",
+        ]);
         if (reserved.has(segs[0]) || reserved.has(segs[1])) return null;
         return `${decodeURIComponent(segs[0])}:${decodeURIComponent(segs[1])}`;
       } catch {
@@ -633,13 +705,13 @@
         (item) =>
           !(
             item.threadId === entry.threadId &&
-            (item.environmentId || '') === (entry.environmentId || '')
-          )
+            (item.environmentId || "") === (entry.environmentId || "")
+          ),
       );
       completedHistory.unshift({
         ...entry,
         uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        createdAt: typeof entry.createdAt === 'number' ? entry.createdAt : Date.now(),
+        createdAt: typeof entry.createdAt === "number" ? entry.createdAt : Date.now(),
       });
       if (completedHistory.length > 30) completedHistory.length = 30;
       refreshCompletedUi();
@@ -651,7 +723,7 @@
       completedHistory = completedHistory.filter((item) => item.uid !== uid);
       if (target && target.environmentId && target.threadId) {
         const key = `${target.environmentId}:${target.threadId}`;
-        const tok = target.ackToken || 'ack';
+        const tok = target.ackToken || "ack";
         markDismissedCompleted({ [key]: tok });
         acknowledgeThreadsInStorage({ [key]: tok });
       }
@@ -665,7 +737,7 @@
       const patch = {};
       for (const item of completedHistory) {
         if (item.environmentId && item.threadId) {
-          patch[`${item.environmentId}:${item.threadId}`] = item.ackToken || 'ack';
+          patch[`${item.environmentId}:${item.threadId}`] = item.ackToken || "ack";
         }
       }
       completedHistory = [];
@@ -676,10 +748,10 @@
 
     // ==================== Router & Direct Thread Jump ====================
     function findTanStackRouter() {
-      const rootEl = document.getElementById('root');
+      const rootEl = document.getElementById("root");
       if (!rootEl) return null;
       const rfk = Object.keys(rootEl).find(
-        (k) => k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$')
+        (k) => k.startsWith("__reactContainer$") || k.startsWith("__reactFiber$"),
       );
       if (!rfk) return null;
       const q = [rootEl[rfk]];
@@ -689,8 +761,9 @@
         if (!n) continue;
         seen++;
         const mp = n.memoizedProps;
-        if (mp?.router && typeof mp.router.navigate === 'function') return mp.router;
-        if (mp?.value?.router && typeof mp.value.router.navigate === 'function') return mp.value.router;
+        if (mp?.router && typeof mp.router.navigate === "function") return mp.router;
+        if (mp?.value?.router && typeof mp.value.router.navigate === "function")
+          return mp.value.router;
         if (n.child) q.push(n.child);
         if (n.sibling) q.push(n.sibling);
       }
@@ -700,15 +773,15 @@
     function findSidebarThreadRow(scopedKey) {
       if (!scopedKey) return null;
       const esc =
-        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
           ? CSS.escape(scopedKey)
-          : String(scopedKey).replace(/["\\]/g, '\\$&');
+          : String(scopedKey).replace(/["\\]/g, "\\$&");
       return (
         document.querySelector(
-          `[data-sidebar-row="${esc}"][aria-current="page"], [data-sidebar-row^="slot:"][data-sidebar-row$=":${esc}"][aria-current="page"]`
+          `[data-sidebar-row="${esc}"][aria-current="page"], [data-sidebar-row^="slot:"][data-sidebar-row$=":${esc}"][aria-current="page"]`,
         ) ||
         document.querySelector(
-          `li[data-thread-item="${esc}"] [data-sidebar-row], [data-sidebar-row="${esc}"]`
+          `li[data-thread-item="${esc}"] [data-sidebar-row], [data-sidebar-row="${esc}"]`,
         ) ||
         document.querySelector(`[data-sidebar-row="slot:folder:${esc}"]`) ||
         document.querySelector(`[data-sidebar-row="slot:working:${esc}"]`) ||
@@ -723,13 +796,13 @@
       } catch {}
 
       const scopedKey = `${environmentId}:${threadId}`;
-      acknowledgeThreadsInStorage({ [scopedKey]: item?.ackToken || 'ack' });
+      acknowledgeThreadsInStorage({ [scopedKey]: item?.ackToken || "ack" });
 
       let markedRead = false;
       for (const entry of completedHistory) {
         if (
           entry.threadId === threadId &&
-          (entry.environmentId || '') === (environmentId || '') &&
+          (entry.environmentId || "") === (environmentId || "") &&
           entry.unread !== false
         ) {
           entry.unread = false;
@@ -746,26 +819,26 @@
         if (ctx?.cbProps) {
           const curVal = ctx.cbProps.value;
           const curKey = !Array.isArray(curVal) ? curVal?.value : null;
-          if (curKey && curKey !== 'all' && projectValue && curKey !== projectValue) {
-            invokeProjectSelection(projectValue, new MouseEvent('click'));
+          if (curKey && curKey !== "all" && projectValue && curKey !== projectValue) {
+            invokeProjectSelection(projectValue, new MouseEvent("click"));
           }
         }
       }
 
       const bridge = window.__t3mProjectRailBridge;
-      if (bridge && typeof bridge.navigateToThread === 'function') {
+      if (bridge && typeof bridge.navigateToThread === "function") {
         bridge.navigateToThread(environmentId, threadId);
         if (!item?.isWorkflow) {
           setTimeout(() => {
             const row = findSidebarThreadRow(scopedKey);
-            row?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+            row?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
           }, 120);
         }
         return;
       }
 
       const mobileCloseTrigger = document.querySelector(
-        '[data-slot="sidebar"][data-mobile="true"][data-open] [data-sidebar="trigger"]'
+        '[data-slot="sidebar"][data-mobile="true"][data-open] [data-sidebar="trigger"]',
       );
       mobileCloseTrigger?.click();
 
@@ -774,18 +847,18 @@
       if (router) {
         Promise.resolve(
           router.navigate({
-            to: '/$environmentId/$threadId',
+            to: "/$environmentId/$threadId",
             params: { environmentId, threadId },
-          })
+          }),
         ).then(() => {
           if (!item?.isWorkflow) {
             setTimeout(() => {
               const row = findSidebarThreadRow(scopedKey);
-              row?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+              row?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
             }, 120);
           }
         });
-      } else if ((window.location.hash || '').startsWith('#/')) {
+      } else if ((window.location.hash || "").startsWith("#/")) {
         window.location.hash = `#${encodedPath}`;
       } else {
         window.location.assign(encodedPath);
@@ -799,7 +872,7 @@
       if (cachedFiberPropKey && cachedFiberPropKey in el) {
         return el[cachedFiberPropKey];
       }
-      const fk = Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
+      const fk = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
       if (!fk) return null;
       cachedFiberPropKey = fk;
       return el[fk];
@@ -827,13 +900,13 @@
     function readLatestRunIdFromFiber(fiber) {
       const mp = fiber?.memoizedProps;
       if (!mp) return null;
-      if (mp.value && typeof mp.value === 'object' && 'latestRunId' in mp.value) {
+      if (mp.value && typeof mp.value === "object" && "latestRunId" in mp.value) {
         return mp.value.latestRunId || null;
       }
-      if (typeof mp.runningRunId === 'string' && mp.runningRunId) {
+      if (typeof mp.runningRunId === "string" && mp.runningRunId) {
         return mp.runningRunId;
       }
-      if (mp.latestRun && typeof mp.latestRun === 'object' && mp.latestRun.id) {
+      if (mp.latestRun && typeof mp.latestRun === "object" && mp.latestRun.id) {
         return mp.latestRun.id;
       }
       return null;
@@ -852,7 +925,7 @@
         idx++;
       }
       const ms = st?.memoizedState;
-      const p = ms && typeof ms === 'object' ? ms.projection : null;
+      const p = ms && typeof ms === "object" ? ms.projection : null;
       return p && Array.isArray(p.runs) && Array.isArray(p.providerTurns) ? p : null;
     }
 
@@ -911,7 +984,7 @@
         let h = 0;
         while (st && h < 45) {
           const ms = st.memoizedState;
-          if (ms && typeof ms === 'object' && ms.projection?.runs && ms.projection?.providerTurns) {
+          if (ms && typeof ms === "object" && ms.projection?.runs && ms.projection?.providerTurns) {
             projection = ms.projection;
             projFiber = cur;
             projHookIdx = h;
@@ -946,7 +1019,7 @@
       const triggerBtn = sidebar.querySelector('[data-slot="combobox-trigger"]');
       const bridge = window.__t3mProjectRailBridge;
       const snap =
-        bridge && typeof bridge.getRailSnapshot === 'function' ? bridge.getRailSnapshot() : null;
+        bridge && typeof bridge.getRailSnapshot === "function" ? bridge.getRailSnapshot() : null;
       if (snap && Array.isArray(snap.scopeItems)) {
         const selectedKeys = Array.isArray(snap.selectedScopeKeys) ? snap.selectedScopeKeys : [];
         const cbValue =
@@ -954,7 +1027,7 @@
             ? selectedKeys.map((v) => ({ value: v }))
             : selectedKeys.length === 1
               ? { value: selectedKeys[0] }
-              : { value: 'all' };
+              : { value: "all" };
         return {
           sidebar,
           triggerBtn,
@@ -973,7 +1046,7 @@
 
       if (!triggerBtn) return null;
 
-      const fk = Object.keys(triggerBtn).find((k) => k.startsWith('__reactFiber$'));
+      const fk = Object.keys(triggerBtn).find((k) => k.startsWith("__reactFiber$"));
       if (!fk) return null;
 
       let cur = triggerBtn[fk];
@@ -985,10 +1058,10 @@
 
       while (cur && d < 42) {
         const mp = cur.memoizedProps;
-        if (mp && Array.isArray(mp.items) && typeof mp.onValueChange === 'function') {
+        if (mp && Array.isArray(mp.items) && typeof mp.onValueChange === "function") {
           cbProps = mp;
         }
-        if (mp && 'projectScope' in mp && typeof mp.onNewThread === 'function' && !pvProps) {
+        if (mp && "projectScope" in mp && typeof mp.onNewThread === "function" && !pvProps) {
           pvProps = mp;
         }
 
@@ -996,11 +1069,11 @@
         let hi = 0;
         while (st && hi < 55) {
           const ms = st.memoizedState;
-          if (Array.isArray(ms) && ms.length > 0 && ms[0] && typeof ms[0] === 'object') {
+          if (Array.isArray(ms) && ms.length > 0 && ms[0] && typeof ms[0] === "object") {
             const k0 = Object.keys(ms[0]);
-            if (!projects && k0.includes('workspaceRoot') && k0.includes('id')) {
+            if (!projects && k0.includes("workspaceRoot") && k0.includes("id")) {
               projects = ms;
-            } else if (!threads && k0.includes('projectId') && k0.includes('environmentId')) {
+            } else if (!threads && k0.includes("projectId") && k0.includes("environmentId")) {
               threads = ms;
             }
           }
@@ -1013,13 +1086,20 @@
       }
 
       if (!cbProps) return null;
-      return { sidebar, triggerBtn, cbProps, pvProps, projects: projects || [], threads: threads || [] };
+      return {
+        sidebar,
+        triggerBtn,
+        cbProps,
+        pvProps,
+        projects: projects || [],
+        threads: threads || [],
+      };
     }
 
     function matchScopeKeyWorkspacePath(scopeValueLower, p) {
       if (!p?.workspaceRoot) return false;
       const rootLower = String(p.workspaceRoot).toLowerCase();
-      const envLower = p.environmentId ? String(p.environmentId).toLowerCase() : '';
+      const envLower = p.environmentId ? String(p.environmentId).toLowerCase() : "";
       if (envLower) {
         if (
           scopeValueLower === `${envLower}:${rootLower}` ||
@@ -1028,7 +1108,7 @@
           return true;
         }
         // If scopeValue starts with `path:<otherEnv>:` or `<otherEnv>:`, do not match across environments!
-        if (scopeValueLower.startsWith('path:') || scopeValueLower.includes(':')) {
+        if (scopeValueLower.startsWith("path:") || scopeValueLower.includes(":")) {
           return false;
         }
       }
@@ -1037,10 +1117,13 @@
 
     function matchProjectRecord(item, projects) {
       if (!item || !projects?.length) return null;
-      const valLower = String(item.value || '').toLowerCase();
+      const valLower = String(item.value || "").toLowerCase();
       for (const p of projects) {
         if (!p || p.deletedAt || p.archivedAt) continue;
-        if (p.repositoryIdentity?.canonicalKey && p.repositoryIdentity.canonicalKey === item.value) {
+        if (
+          p.repositoryIdentity?.canonicalKey &&
+          p.repositoryIdentity.canonicalKey === item.value
+        ) {
           return p;
         }
         if (matchScopeKeyWorkspacePath(valLower, p)) {
@@ -1052,7 +1135,7 @@
 
     function matchAllProjectRecords(item, projects) {
       if (!item || !projects?.length) return [];
-      const valLower = String(item.value || '').toLowerCase();
+      const valLower = String(item.value || "").toLowerCase();
       const matched = [];
       const seen = new Set();
       const pushUnique = (p) => {
@@ -1064,7 +1147,10 @@
       };
       for (const p of projects) {
         if (!p || p.deletedAt || p.archivedAt) continue;
-        if (p.repositoryIdentity?.canonicalKey && p.repositoryIdentity.canonicalKey === item.value) {
+        if (
+          p.repositoryIdentity?.canonicalKey &&
+          p.repositoryIdentity.canonicalKey === item.value
+        ) {
           pushUnique(p);
           continue;
         }
@@ -1082,14 +1168,20 @@
       return matched;
     }
 
-    function resolveProjectVisual(projectId, projects, cbItems, environmentId = '', scopeGroups = []) {
+    function resolveProjectVisual(
+      projectId,
+      projects,
+      cbItems,
+      environmentId = "",
+      scopeGroups = [],
+    ) {
       const p =
         projects.find(
-          (x) => x && x.id === projectId && (!environmentId || x.environmentId === environmentId)
+          (x) => x && x.id === projectId && (!environmentId || x.environmentId === environmentId),
         ) ||
         (!environmentId ? projects.find((x) => x && x.id === projectId) : null) ||
         null;
-      const projectTitle = p?.title || '未归类';
+      const projectTitle = p?.title || "未归类";
       const iconObj = p?.projectIcon || null;
       const colorKey =
         (iconObj?.color && COLOR_MAP[iconObj.color] ? iconObj.color : null) ||
@@ -1103,14 +1195,16 @@
           : null;
       if (scopedProjKey && Array.isArray(scopeGroups) && scopeGroups.length > 0) {
         const grp = scopeGroups.find(
-          (g) => g && Array.isArray(g.memberScopedKeys) && g.memberScopedKeys.includes(scopedProjKey)
+          (g) =>
+            g && Array.isArray(g.memberScopedKeys) && g.memberScopedKeys.includes(scopedProjKey),
         );
         if (grp?.key) projectValue = grp.key;
       }
       if (!projectValue && p && Array.isArray(cbItems)) {
         const hit = cbItems.find((it) => {
-          if (!it || it.value === 'all' || it.value === 'add-project') return false;
-          if (p.repositoryIdentity?.canonicalKey && it.value === p.repositoryIdentity.canonicalKey) return true;
+          if (!it || it.value === "all" || it.value === "add-project") return false;
+          if (p.repositoryIdentity?.canonicalKey && it.value === p.repositoryIdentity.canonicalKey)
+            return true;
           if (matchScopeKeyWorkspacePath(String(it.value).toLowerCase(), p)) {
             return true;
           }
@@ -1128,12 +1222,13 @@
       let totalRunning = 0;
 
       for (const t of threads) {
-        if (!t || t.deletedAt || t.archivedAt || t.settledAt || t.settledOverride === 'settled') continue;
+        if (!t || t.deletedAt || t.archivedAt || t.settledAt || t.settledOverride === "settled")
+          continue;
         if (t.lineage?.parentThreadId) continue;
 
         const isRunning =
-          t.latestRun?.status === 'running' ||
-          t.latestRun?.status === 'starting' ||
+          t.latestRun?.status === "running" ||
+          t.latestRun?.status === "starting" ||
           t.runtime?.activeRunId != null ||
           Boolean(t.hasPendingApprovals) ||
           Boolean(t.hasPendingUserInput);
@@ -1142,7 +1237,7 @@
         if (isRunning) totalRunning++;
 
         if (t.projectId) {
-          const scopedKey = `${t.environmentId || ''}:${t.projectId}`;
+          const scopedKey = `${t.environmentId || ""}:${t.projectId}`;
           let sRec = byScopedProjectKey.get(scopedKey);
           if (!sRec) {
             sRec = { active: 0, running: 0 };
@@ -1170,7 +1265,7 @@
     const UNVISITED_WORKFLOW_WINDOW_MS = 72 * 60 * 60 * 1000;
 
     function resolveVisitedMsForThread(t, localVisitedMap) {
-      const key = `${t.environmentId || ''}:${t.id}`;
+      const key = `${t.environmentId || ""}:${t.id}`;
       const sMs = t.lastVisitedAt ? Date.parse(t.lastVisitedAt) : Number.NaN;
       const lStr = localVisitedMap ? localVisitedMap[key] : undefined;
       const lMs = lStr ? Date.parse(lStr) : Number.NaN;
@@ -1184,18 +1279,18 @@
       const ctx = findSidebarState() || latestSidebarCtx;
       const bridge = window.__t3mProjectRailBridge;
       const threads =
-        (bridge && typeof bridge.getThreadsSnapshot === 'function'
+        (bridge && typeof bridge.getThreadsSnapshot === "function"
           ? bridge.getThreadsSnapshot()
           : null) || ctx?.threads;
       if (!threads?.length) return;
       const projects =
-        (bridge && typeof bridge.getProjectsSnapshot === 'function'
+        (bridge && typeof bridge.getProjectsSnapshot === "function"
           ? bridge.getProjectsSnapshot()
           : null) ||
         ctx?.projects ||
         [];
       const localVisitedMap =
-        bridge && typeof bridge.getLocalVisitedMap === 'function'
+        bridge && typeof bridge.getLocalVisitedMap === "function"
           ? bridge.getLocalVisitedMap()
           : {};
       const cbItems = Array.isArray(ctx?.cbProps?.items) ? ctx.cbProps.items : [];
@@ -1210,7 +1305,10 @@
       // 1. Mark any item the user is actively viewing right now as read (keep in list until dismissed!)
       if (activeScopedKey) {
         for (const it of completedHistory) {
-          if (`${it.environmentId || ''}:${it.threadId}` === activeScopedKey && it.unread !== false) {
+          if (
+            `${it.environmentId || ""}:${it.threadId}` === activeScopedKey &&
+            it.unread !== false
+          ) {
             it.unread = false;
             listMutated = true;
           }
@@ -1224,8 +1322,8 @@
         if (!t || !t.id || !isWorkflowThreadRecord(t)) continue;
         const runStatus = t.latestRun?.status || null;
         const isRunning =
-          runStatus === 'running' ||
-          runStatus === 'starting' ||
+          runStatus === "running" ||
+          runStatus === "starting" ||
           t.runtime?.activeRunId != null ||
           Boolean(t.hasPendingApprovals) ||
           Boolean(t.hasPendingUserInput);
@@ -1234,8 +1332,8 @@
           t.deletedAt ||
           t.archivedAt ||
           t.settledAt ||
-          t.settledOverride === 'settled' ||
-          runStatus !== 'completed' ||
+          t.settledOverride === "settled" ||
+          runStatus !== "completed" ||
           !t.latestRun?.completedAt
         ) {
           continue;
@@ -1243,13 +1341,13 @@
         const completedMs = Date.parse(t.latestRun.completedAt);
         if (!Number.isFinite(completedMs)) continue;
         if (nowMs - completedMs > UNVISITED_WORKFLOW_WINDOW_MS) continue;
-        const snapKey = `${t.environmentId || ''}:${t.id}`;
+        const snapKey = `${t.environmentId || ""}:${t.id}`;
         completedWorkflowCandidates.push({ thread: t, completedMs, snapKey });
       }
 
       completedWorkflowCandidates.sort((a, b) => b.completedMs - a.completedMs);
       for (const { thread: t, completedMs, snapKey } of completedWorkflowCandidates.slice(0, 20)) {
-        const ackToken = t.latestRun?.runId || t.latestRun?.completedAt || 'completed';
+        const ackToken = t.latestRun?.runId || t.latestRun?.completedAt || "completed";
         if (dismissedMap[snapKey] === ackToken) continue;
 
         const visitedMs = resolveVisitedMsForThread(t, localVisitedMap);
@@ -1261,24 +1359,30 @@
             : nowMs - completedMs <= UNVISITED_WORKFLOW_WINDOW_MS);
 
         const existing = completedHistory.find(
-          (it) => `${it.environmentId || ''}:${it.threadId}` === snapKey
+          (it) => `${it.environmentId || ""}:${it.threadId}` === snapKey,
         );
         if (!existing || existing.ackToken !== ackToken) {
-          const projVis = resolveProjectVisual(t.projectId, projects, cbItems, t.environmentId, scopeGroups);
+          const projVis = resolveProjectVisual(
+            t.projectId,
+            projects,
+            cbItems,
+            t.environmentId,
+            scopeGroups,
+          );
           const durationStr = fmtDuration(t.latestRun?.startedAt, t.latestRun?.completedAt);
           completedHistory = completedHistory.filter(
-            (it) => `${it.environmentId || ''}:${it.threadId}` !== snapKey
+            (it) => `${it.environmentId || ""}:${it.threadId}` !== snapKey,
           );
           completedHistory.push({
             environmentId: t.environmentId,
             threadId: t.id,
-            title: t.title || t.workflowRun?.workflow || '工作流结果',
+            title: t.title || t.workflowRun?.workflow || "工作流结果",
             projectTitle:
-              projVis.projectTitle && projVis.projectTitle !== '未归类'
+              projVis.projectTitle && projVis.projectTitle !== "未归类"
                 ? `${projVis.projectTitle} · 工作流`
-                : '工作流结果',
+                : "工作流结果",
             projectValue: projVis.projectValue,
-            colorHex: '#f59e0b',
+            colorHex: "#f59e0b",
             durationStr,
             isWorkflow: true,
             unread: isUnread,
@@ -1298,13 +1402,13 @@
       for (const t of threads) {
         if (!t || !t.id || !isWorkflowThreadRecord(t)) continue;
         if (t.deletedAt || t.archivedAt) {
-          deletedWorkflowKeySet.add(`${t.environmentId || ''}:${t.id}`);
+          deletedWorkflowKeySet.add(`${t.environmentId || ""}:${t.id}`);
         }
       }
       const beforePrune = completedHistory.length;
       completedHistory = completedHistory.filter((it) => {
-        const k = `${it.environmentId || ''}:${it.threadId}`;
-        if (dismissedMap[k] && dismissedMap[k] === (it.ackToken || 'ack')) return false;
+        const k = `${it.environmentId || ""}:${it.threadId}`;
+        if (dismissedMap[k] && dismissedMap[k] === (it.ackToken || "ack")) return false;
         if (it.isWorkflow && deletedWorkflowKeySet.has(k)) return false;
         return true;
       });
@@ -1320,11 +1424,9 @@
         const runId = t.latestRun?.runId || t.runtime?.activeRunId || null;
         const runStatus = t.latestRun?.status || null;
         const isRunning =
-          runStatus === 'running' ||
-          runStatus === 'starting' ||
-          t.runtime?.activeRunId != null;
+          runStatus === "running" || runStatus === "starting" || t.runtime?.activeRunId != null;
 
-        const snapKey = `${t.environmentId || ''}:${t.id}`;
+        const snapKey = `${t.environmentId || ""}:${t.id}`;
         const prev = threadSnapshotMap.get(snapKey);
         threadSnapshotMap.set(snapKey, { isRunning, runId, runStatus });
 
@@ -1333,31 +1435,34 @@
         if (activeScopedKey === snapKey) continue;
 
         const completedJustNow =
-          (prev.isRunning && !isRunning && runStatus === 'completed') ||
+          (prev.isRunning && !isRunning && runStatus === "completed") ||
           (!prev.isRunning &&
             !isRunning &&
             runId &&
             prev.runId !== runId &&
-            runStatus === 'completed' &&
+            runStatus === "completed" &&
             t.latestRun?.completedAt &&
             nowMs - Date.parse(t.latestRun.completedAt) < 15000);
 
         if (completedJustNow) {
-          const tok = runId || t.latestRun?.completedAt || 'completed';
+          const tok = runId || t.latestRun?.completedAt || "completed";
           if (dismissedMap[snapKey] === tok) continue;
-          const projVis = resolveProjectVisual(t.projectId, projects, cbItems, t.environmentId, scopeGroups);
+          const projVis = resolveProjectVisual(
+            t.projectId,
+            projects,
+            cbItems,
+            t.environmentId,
+            scopeGroups,
+          );
           const durationStr = fmtDuration(t.latestRun?.startedAt, t.latestRun?.completedAt);
           completedHistory = completedHistory.filter(
             (item) =>
-              !(
-                item.threadId === t.id &&
-                (item.environmentId || '') === (t.environmentId || '')
-              )
+              !(item.threadId === t.id && (item.environmentId || "") === (t.environmentId || "")),
           );
           completedHistory.unshift({
             environmentId: t.environmentId,
             threadId: t.id,
-            title: t.title || '未命名会话',
+            title: t.title || "未命名会话",
             projectTitle: projVis.projectTitle,
             projectValue: projVis.projectValue,
             colorHex: projVis.colorHex,
@@ -1384,37 +1489,37 @@
 
     // ==================== Global Popover & Context Menu Dismissal ====================
     const onDocPointerDown = (e) => {
-      const ctxMenu = document.getElementById('t3-rail-ctx-menu');
-      const ctxSub = document.getElementById('t3-rail-ctx-submenu');
+      const ctxMenu = document.getElementById("t3-rail-ctx-menu");
+      const ctxSub = document.getElementById("t3-rail-ctx-submenu");
       if (
         ctxMenu &&
-        ctxMenu.getAttribute('data-open') === '1' &&
+        ctxMenu.getAttribute("data-open") === "1" &&
         !ctxMenu.contains(e.target) &&
         !(ctxSub && ctxSub.contains(e.target))
       ) {
         closeRailContextMenu();
       }
 
-      const expPop = document.getElementById('t3-export-popover');
+      const expPop = document.getElementById("t3-export-popover");
       if (
         expPop &&
-        expPop.getAttribute('data-open') === '1' &&
+        expPop.getAttribute("data-open") === "1" &&
         !expPop.contains(e.target) &&
         !e.target?.closest?.('[data-rail-value="__export__"]')
       ) {
         closeExportPopover();
       }
 
-      const pop = document.getElementById('t3-notif-popover');
-      if (!pop || pop.getAttribute('data-open') !== '1') return;
+      const pop = document.getElementById("t3-notif-popover");
+      if (!pop || pop.getAttribute("data-open") !== "1") return;
       if (pop.contains(e.target) || e.target?.closest?.('[data-rail-value="__notify__"]')) return;
       closeNotifPopover();
     };
     const onDocKeyDown = (e) => {
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
-      if (e.key === 'Escape') {
-        const favBackdrop = document.getElementById('t3-fav-dialog-backdrop');
-        if (favBackdrop && favBackdrop.getAttribute('data-open') === '1') {
+      if (e.key === "Escape") {
+        const favBackdrop = document.getElementById("t3-fav-dialog-backdrop");
+        if (favBackdrop && favBackdrop.getAttribute("data-open") === "1") {
           e.preventDefault();
           closeFavoriteEditorDialog();
           return;
@@ -1425,8 +1530,8 @@
         closeWorkflowQuickHubFromRail();
       }
     };
-    document.addEventListener('pointerdown', onDocPointerDown);
-    document.addEventListener('keydown', onDocKeyDown);
+    document.addEventListener("pointerdown", onDocPointerDown);
+    document.addEventListener("keydown", onDocKeyDown);
 
     function closeWorkflowQuickHubFromRail() {
       try {
@@ -1437,7 +1542,7 @@
     function readWorkflowHubSummary() {
       try {
         const hub = window.__t3mWorkflowHub;
-        if (hub && typeof hub.getSummary === 'function') {
+        if (hub && typeof hub.getSummary === "function") {
           const s = hub.getSummary();
           return {
             open: Boolean(s?.open),
@@ -1453,8 +1558,8 @@
       document
         .querySelectorAll('#t3-project-rail button[data-rail-value="__workflow_fixed__"]')
         .forEach((btn) => {
-          if (isOpen) btn.setAttribute('data-popover-open', '1');
-          else btn.removeAttribute('data-popover-open');
+          if (isOpen) btn.setAttribute("data-popover-open", "1");
+          else btn.removeAttribute("data-popover-open");
         });
     }
 
@@ -1464,7 +1569,7 @@
       const seen = new Set();
       const out = [];
       for (const v of arr) {
-        if (typeof v !== 'string' || !v || seen.has(v)) continue;
+        if (typeof v !== "string" || !v || seen.has(v)) continue;
         if (allowedSet && !allowedSet.has(v)) continue;
         seen.add(v);
         out.push(v);
@@ -1476,32 +1581,33 @@
     let cachedUtilityOrder = null;
     let cachedUtilityTopSet = null;
     let cachedRailFavorites = null;
+    let cachedRailCollapse = null;
     let railFavoritesVer = 0;
     let railLocateTimer = 0;
 
     const FAVORITE_ICON_CHOICES = [
-      'folder-heart',
-      'star',
-      'bookmark',
-      'sparkles',
-      'flame',
-      'rocket',
-      'code-2',
-      'pen-line',
-      'trending-up',
-      'server',
-      'bot',
-      'globe-2',
+      "folder-heart",
+      "star",
+      "bookmark",
+      "sparkles",
+      "flame",
+      "rocket",
+      "code-2",
+      "pen-line",
+      "trending-up",
+      "server",
+      "bot",
+      "globe-2",
     ];
     const FAVORITE_COLOR_CHOICES = [
-      'amber',
-      'sky',
-      'emerald',
-      'indigo',
-      'rose',
-      'cyan',
-      'orange',
-      'purple',
+      "amber",
+      "sky",
+      "emerald",
+      "indigo",
+      "rose",
+      "cyan",
+      "orange",
+      "purple",
     ];
 
     function getFavBridge() {
@@ -1509,20 +1615,20 @@
     }
 
     function normalizeFavoriteThreadEntry(raw) {
-      if (!raw || typeof raw !== 'object') return null;
-      const environmentId = typeof raw.environmentId === 'string' ? raw.environmentId.trim() : '';
-      const threadId = typeof raw.threadId === 'string' ? raw.threadId.trim() : '';
+      if (!raw || typeof raw !== "object") return null;
+      const environmentId = typeof raw.environmentId === "string" ? raw.environmentId.trim() : "";
+      const threadId = typeof raw.threadId === "string" ? raw.threadId.trim() : "";
       if (!environmentId || !threadId) return null;
       const titleSnapshot =
-        typeof raw.titleSnapshot === 'string' && raw.titleSnapshot.trim()
+        typeof raw.titleSnapshot === "string" && raw.titleSnapshot.trim()
           ? raw.titleSnapshot.trim().slice(0, 180)
-          : '未命名会话';
+          : "未命名会话";
       const projectTitleSnapshot =
-        typeof raw.projectTitleSnapshot === 'string' && raw.projectTitleSnapshot.trim()
+        typeof raw.projectTitleSnapshot === "string" && raw.projectTitleSnapshot.trim()
           ? raw.projectTitleSnapshot.trim().slice(0, 80)
           : undefined;
       const addedAt =
-        typeof raw.addedAt === 'string' && raw.addedAt.trim()
+        typeof raw.addedAt === "string" && raw.addedAt.trim()
           ? raw.addedAt.trim()
           : new Date().toISOString();
       return {
@@ -1535,19 +1641,19 @@
     }
 
     function normalizeFavoriteEntry(raw, fallbackIdx) {
-      if (!raw || typeof raw !== 'object') return null;
+      if (!raw || typeof raw !== "object") return null;
       const id =
-        typeof raw.id === 'string' && raw.id.trim()
+        typeof raw.id === "string" && raw.id.trim()
           ? raw.id.trim()
           : `fav_${Date.now()}_${fallbackIdx}`;
       const name =
-        typeof raw.name === 'string' && raw.name.trim()
+        typeof raw.name === "string" && raw.name.trim()
           ? raw.name.trim().slice(0, 28)
           : `收藏夹 ${fallbackIdx + 1}`;
       const icon =
-        typeof raw.icon === 'string' && LUCIDE_SVGS[raw.icon] ? raw.icon : 'folder-heart';
+        typeof raw.icon === "string" && LUCIDE_SVGS[raw.icon] ? raw.icon : "folder-heart";
       const color =
-        typeof raw.color === 'string' && COLOR_MAP[raw.color]
+        typeof raw.color === "string" && COLOR_MAP[raw.color]
           ? raw.color
           : FAVORITE_COLOR_CHOICES[fallbackIdx % FAVORITE_COLOR_CHOICES.length];
       const seen = new Set();
@@ -1567,7 +1673,7 @@
 
     function loadRailFavorites() {
       const bridge = getFavBridge();
-      if (bridge && typeof bridge.listFolders === 'function') {
+      if (bridge && typeof bridge.listFolders === "function") {
         return bridge.listFolders();
       }
       if (cachedRailFavorites !== null) return cachedRailFavorites;
@@ -1600,10 +1706,10 @@
 
     function saveRailFavorites(list) {
       const bridge = getFavBridge();
-      if (bridge && typeof bridge.trySaveFolders === 'function') {
+      if (bridge && typeof bridge.trySaveFolders === "function") {
         return Boolean(bridge.trySaveFolders(list)?.ok);
       }
-      if (bridge && typeof bridge.saveFolders === 'function') {
+      if (bridge && typeof bridge.saveFolders === "function") {
         bridge.saveFolders(list);
         return true;
       }
@@ -1612,7 +1718,7 @@
 
     function readActiveFavFolderId() {
       const bridge = getFavBridge();
-      if (bridge && typeof bridge.getActiveFolderId === 'function') {
+      if (bridge && typeof bridge.getActiveFolderId === "function") {
         return bridge.getActiveFolderId();
       }
       return null;
@@ -1623,14 +1729,14 @@
       const curPath = router?.state?.location?.pathname || getEffectiveRoutePath();
       if (
         router &&
-        (curPath === '/workflows' ||
-          curPath === '/pull-requests' ||
-          curPath === '/issues' ||
-          curPath === '/usage' ||
-          curPath.startsWith('/settings') ||
-          curPath.startsWith('/projects/'))
+        (curPath === "/workflows" ||
+          curPath === "/pull-requests" ||
+          curPath === "/issues" ||
+          curPath === "/usage" ||
+          curPath.startsWith("/settings") ||
+          curPath.startsWith("/projects/"))
       ) {
-        void router.navigate({ to: '/' });
+        void router.navigate({ to: "/" });
       }
     }
 
@@ -1638,20 +1744,20 @@
       if (!favId) return;
       leaveNonChatRouteForRail();
       const bridge = getFavBridge();
-      if (bridge && typeof bridge.toggleActiveFolderId === 'function') {
+      if (bridge && typeof bridge.toggleActiveFolderId === "function") {
         bridge.toggleActiveFolderId(favId);
       }
       invalidateRailSignatures();
       renderProjectRail();
     }
 
-    function pulseRailButtonBySelector(selector, attrName = 'data-rail-located') {
+    function pulseRailButtonBySelector(selector, attrName = "data-rail-located") {
       const btn = document.querySelector(selector);
       if (!btn) return;
       document.querySelectorAll(`.t3-rail-btn[${attrName}="1"]`).forEach((el) => {
         el.removeAttribute(attrName);
       });
-      btn.setAttribute(attrName, '1');
+      btn.setAttribute(attrName, "1");
       if (railLocateTimer) clearTimeout(railLocateTimer);
       railLocateTimer = window.setTimeout(() => {
         railLocateTimer = 0;
@@ -1660,9 +1766,9 @@
     }
 
     function revealRailProjectButton(projectKey, attempt = 0) {
-      if (!projectKey || projectKey === 'all') return;
+      if (!projectKey || projectKey === "all") return;
       renderProjectRail();
-      const scrollBox = document.querySelector('#t3-project-rail .t3-rail-scroll');
+      const scrollBox = document.querySelector("#t3-project-rail .t3-rail-scroll");
       if (!scrollBox) {
         if (attempt < 2) {
           requestAnimationFrame(() => revealRailProjectButton(projectKey, attempt + 1));
@@ -1671,12 +1777,15 @@
       }
       const targetBtn = [
         ...scrollBox.querySelectorAll('button.t3-rail-btn[data-rail-kind="project"]'),
-      ].find((b) => b.getAttribute('data-rail-value') === projectKey);
+      ].find((b) => b.getAttribute("data-rail-value") === projectKey);
       if (!targetBtn) {
         if (attempt < 2) {
           requestAnimationFrame(() => revealRailProjectButton(projectKey, attempt + 1));
         }
         return;
+      }
+      if (targetBtn.closest('.t3-rail-tray--pin[data-collapsed="1"]')) {
+        setRailSectionCollapsed("pinned", false);
       }
 
       const sRect = scrollBox.getBoundingClientRect();
@@ -1686,31 +1795,34 @@
         const maxTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
         const centeredTop = Math.max(
           0,
-          Math.min(maxTop, Math.round(offsetInScroll - (scrollBox.clientHeight - bRect.height) / 2))
+          Math.min(
+            maxTop,
+            Math.round(offsetInScroll - (scrollBox.clientHeight - bRect.height) / 2),
+          ),
         );
         const reduceMotion = Boolean(
-          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         );
         scrollBox.scrollTo({
           top: centeredTop,
-          behavior: reduceMotion ? 'auto' : 'smooth',
+          behavior: reduceMotion ? "auto" : "smooth",
         });
       }
 
       document.querySelectorAll('.t3-rail-btn[data-rail-located="1"]').forEach((el) => {
-        el.removeAttribute('data-rail-located');
+        el.removeAttribute("data-rail-located");
       });
-      targetBtn.setAttribute('data-rail-located', '1');
+      targetBtn.setAttribute("data-rail-located", "1");
       if (railLocateTimer) clearTimeout(railLocateTimer);
       railLocateTimer = window.setTimeout(() => {
         railLocateTimer = 0;
-        targetBtn.removeAttribute('data-rail-located');
+        targetBtn.removeAttribute("data-rail-located");
       }, 950);
     }
 
     function moveFavoriteItem(favId, direction) {
       const bridge = getFavBridge();
-      if (bridge && typeof bridge.moveFolder === 'function') {
+      if (bridge && typeof bridge.moveFolder === "function") {
         return Boolean(bridge.moveFolder(favId, direction));
       }
       return false;
@@ -1718,7 +1830,7 @@
 
     function deleteFavoriteById(favId) {
       const bridge = getFavBridge();
-      if (bridge && typeof bridge.deleteFolder === 'function') {
+      if (bridge && typeof bridge.deleteFolder === "function") {
         return Boolean(bridge.deleteFolder(favId));
       }
       return false;
@@ -1757,6 +1869,52 @@
       } catch {}
     }
 
+    function loadRailCollapseState() {
+      if (cachedRailCollapse !== null) return { ...cachedRailCollapse };
+      try {
+        const raw = localStorage.getItem(RAIL_SECTION_COLLAPSE_KEY);
+        if (!raw) {
+          cachedRailCollapse = { favs: false, pinned: false };
+          return { ...cachedRailCollapse };
+        }
+        const parsed = JSON.parse(raw);
+        cachedRailCollapse = {
+          favs: Boolean(parsed && parsed.favs),
+          pinned: Boolean(parsed && parsed.pinned),
+        };
+        return { ...cachedRailCollapse };
+      } catch {
+        cachedRailCollapse = { favs: false, pinned: false };
+        return { ...cachedRailCollapse };
+      }
+    }
+
+    function saveRailCollapseState(next) {
+      cachedRailCollapse = {
+        favs: Boolean(next && next.favs),
+        pinned: Boolean(next && next.pinned),
+      };
+      try {
+        localStorage.setItem(RAIL_SECTION_COLLAPSE_KEY, JSON.stringify(cachedRailCollapse));
+      } catch {}
+    }
+
+    function setRailSectionCollapsed(section, collapsed) {
+      const cur = loadRailCollapseState();
+      const nextVal = Boolean(collapsed);
+      if (cur[section] === nextVal) return false;
+      cur[section] = nextVal;
+      saveRailCollapseState(cur);
+      invalidateRailSignatures();
+      renderProjectRail();
+      return true;
+    }
+
+    function toggleRailSectionCollapsed(section) {
+      const cur = loadRailCollapseState();
+      return setRailSectionCollapsed(section, !cur[section]);
+    }
+
     const ALLOWED_UTILITY_SET = new Set(DEFAULT_UTILITY_ORDER);
 
     function loadUtilityOrder() {
@@ -1770,10 +1928,10 @@
         const parsed = JSON.parse(raw);
         const valid = uniqueStringList(parsed, ALLOWED_UTILITY_SET);
         let changed = Array.isArray(parsed) && valid.length !== parsed.length;
-        if (!valid.includes('__export__')) {
-          const notifyIdx = valid.indexOf('__notify__');
-          if (notifyIdx >= 0) valid.splice(notifyIdx + 1, 0, '__export__');
-          else valid.push('__export__');
+        if (!valid.includes("__export__")) {
+          const notifyIdx = valid.indexOf("__notify__");
+          if (notifyIdx >= 0) valid.splice(notifyIdx + 1, 0, "__export__");
+          else valid.push("__export__");
           changed = true;
         }
         for (const id of DEFAULT_UTILITY_ORDER) {
@@ -1835,7 +1993,11 @@
       const isTop = topSet.has(targetValue);
       const topTier = full.filter((v) => topSet.has(v));
       const botTier = full.filter((v) => !topSet.has(v));
-      const activeTier = isTop ? topTier : botTier.length ? botTier : [...(fallbackTierValues || [])];
+      const activeTier = isTop
+        ? topTier
+        : botTier.length
+          ? botTier
+          : [...(fallbackTierValues || [])];
       const pos = activeTier.indexOf(targetValue);
       const swapPos = pos + direction;
       if (pos < 0 || swapPos < 0 || swapPos >= activeTier.length) return;
@@ -1884,46 +2046,46 @@
       const canMoveDown = idx >= 0 && idx < tierValues.length - 1;
 
       const menu = ensureRailContextMenu();
-      menu.innerHTML = '';
+      menu.innerHTML = "";
 
-      const titleBar = document.createElement('div');
-      titleBar.className = 't3-rcm-header';
+      const titleBar = document.createElement("div");
+      titleBar.className = "t3-rcm-header";
       titleBar.textContent = cfg.label;
       menu.appendChild(titleBar);
 
       const actions = [
         {
-          id: 'zone',
-          label: isAtTop ? '移回底部栏' : '置顶到最上方',
-          icon: isAtTop ? 'pin-off' : 'pin',
+          id: "zone",
+          label: isAtTop ? "移回底部栏" : "置顶到最上方",
+          icon: isAtTop ? "pin-off" : "pin",
           disabled: false,
           onRun: () => toggleUtilityItemTop(cfg.value),
         },
         {
-          id: 'up',
-          label: '向上移动',
-          icon: 'arrow-up',
+          id: "up",
+          label: "向上移动",
+          icon: "arrow-up",
           disabled: !canMoveUp,
           onRun: () => moveUtilityItem(cfg.value, -1, tierValues),
         },
         {
-          id: 'down',
-          label: '向下移动',
-          icon: 'arrow-down',
+          id: "down",
+          label: "向下移动",
+          icon: "arrow-down",
           disabled: !canMoveDown,
           onRun: () => moveUtilityItem(cfg.value, 1, tierValues),
         },
       ];
 
       for (const act of actions) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 't3-rcm-item';
-        btn.setAttribute('role', 'menuitem');
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "t3-rcm-item";
+        btn.setAttribute("role", "menuitem");
         if (act.disabled) btn.disabled = true;
         btn.innerHTML = `<span class="t3-rcm-icon">${svgIcon(act.icon, 14)}</span><span class="t3-rcm-label"></span>`;
-        btn.querySelector('.t3-rcm-label').textContent = act.label;
-        btn.addEventListener('click', (ev) => {
+        btn.querySelector(".t3-rcm-label").textContent = act.label;
+        btn.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           closeRailContextMenu();
@@ -1932,13 +2094,19 @@
         menu.appendChild(btn);
       }
 
-      menu.style.left = '-9999px';
-      menu.style.top = '-9999px';
+      menu.style.left = "-9999px";
+      menu.style.top = "-9999px";
       lastResizeWidth = window.innerWidth;
       setFloatingOpenState(menu, true);
       const mRect = menu.getBoundingClientRect();
-      const x = Math.min(window.innerWidth - Math.max(168, mRect.width) - 8, Math.max(8, mouseEvent.clientX + 6));
-      const y = Math.min(window.innerHeight - Math.max(148, mRect.height) - 10, Math.max(8, mouseEvent.clientY - 6));
+      const x = Math.min(
+        window.innerWidth - Math.max(168, mRect.width) - 8,
+        Math.max(8, mouseEvent.clientX + 6),
+      );
+      const y = Math.min(
+        window.innerHeight - Math.max(148, mRect.height) - 10,
+        Math.max(8, mouseEvent.clientY - 6),
+      );
       menu.style.left = `${Math.round(x)}px`;
       menu.style.top = `${Math.round(y)}px`;
     }
@@ -1963,7 +2131,7 @@
       const bridge = window.__t3mProjectRailBridge;
       if (
         bridge &&
-        typeof bridge.canPinProject === 'function' &&
+        typeof bridge.canPinProject === "function" &&
         !bridge.canPinProject(projectValue)
       ) {
         return false;
@@ -1974,10 +2142,10 @@
         until: Date.now() + 20000,
         seq,
       });
-      if (bridge && typeof bridge.setProjectPinned === 'function') {
+      if (bridge && typeof bridge.setProjectPinned === "function") {
         try {
           const res = bridge.setProjectPinned(projectValue, nextPinned);
-          if (res && typeof res.then === 'function') {
+          if (res && typeof res.then === "function") {
             res.then(
               (ok) => {
                 const cur = optimisticPinMap.get(projectValue);
@@ -1994,7 +2162,7 @@
                 optimisticPinMap.delete(projectValue);
                 invalidateRailSignatures();
                 renderProjectRail();
-              }
+              },
             );
           }
         } catch {
@@ -2006,18 +2174,16 @@
     }
 
     function readCurrentRailTierValues() {
-      const scrollBox = document.querySelector('#t3-project-rail .t3-rail-scroll');
+      const scrollBox = document.querySelector("#t3-project-rail .t3-rail-scroll");
       if (!scrollBox) return null;
       const pinned = [];
       const unpinned = [];
-      scrollBox
-        .querySelectorAll('button.t3-rail-btn[data-rail-kind="project"]')
-        .forEach((b) => {
-          const val = b.getAttribute('data-rail-value');
-          if (!val) return;
-          if (b.getAttribute('data-rail-pinned') === '1') pinned.push(val);
-          else unpinned.push(val);
-        });
+      scrollBox.querySelectorAll('button.t3-rail-btn[data-rail-kind="project"]').forEach((b) => {
+        const val = b.getAttribute("data-rail-value");
+        if (!val) return;
+        if (b.getAttribute("data-rail-pinned") === "1") pinned.push(val);
+        else unpinned.push(val);
+      });
       return {
         pinned: uniqueStringList(pinned),
         unpinned: uniqueStringList(unpinned),
@@ -2029,7 +2195,7 @@
       const activeSet = new Set(combined);
       const rest = loadRailOrder().filter((v) => !activeSet.has(v));
       saveRailOrder([...combined, ...rest]);
-      window.dispatchEvent(new CustomEvent('t3m:rail-order-updated'));
+      window.dispatchEvent(new CustomEvent("t3m:rail-order-updated"));
     }
 
     function sortRailItemsWithOrder(items) {
@@ -2038,7 +2204,7 @@
       const known = new Set(baseOrder);
       let orderChanged = false;
       for (const it of items) {
-        if (it && typeof it.value === 'string' && it.value && !known.has(it.value)) {
+        if (it && typeof it.value === "string" && it.value && !known.has(it.value)) {
           if (!orderChanged) {
             order = [...baseOrder];
             orderChanged = true;
@@ -2097,15 +2263,17 @@
       if (!setOptimisticProjectPinned(item.value, nextPinned)) return;
 
       const live = readCurrentRailTierValues();
-      let pinned = live
-        ? live.pinned.filter((v) => v !== item.value)
-        : [];
+      let pinned = live ? live.pinned.filter((v) => v !== item.value) : [];
       let unpinned = live
         ? live.unpinned.filter((v) => v !== item.value)
         : (allTierValues || []).filter((v) => v !== item.value);
 
       if (nextPinned) {
         pinned = [item.value, ...pinned];
+        const curCollapse = loadRailCollapseState();
+        if (curCollapse.pinned) {
+          saveRailCollapseState({ ...curCollapse, pinned: false });
+        }
       } else {
         unpinned = [item.value, ...unpinned];
       }
@@ -2115,45 +2283,45 @@
     }
 
     function ensureRailContextMenu() {
-      let menu = document.getElementById('t3-rail-ctx-menu');
+      let menu = document.getElementById("t3-rail-ctx-menu");
       if (!menu) {
-        menu = document.createElement('div');
-        menu.id = 't3-rail-ctx-menu';
-        menu.setAttribute('data-quota-ui-managed', 'true');
-        menu.setAttribute('role', 'menu');
-        menu.setAttribute('data-open', '0');
+        menu = document.createElement("div");
+        menu.id = "t3-rail-ctx-menu";
+        menu.setAttribute("data-quota-ui-managed", "true");
+        menu.setAttribute("role", "menu");
+        menu.setAttribute("data-open", "0");
         document.body.appendChild(menu);
       }
       return menu;
     }
 
     function ensureRailSubmenu() {
-      let sub = document.getElementById('t3-rail-ctx-submenu');
+      let sub = document.getElementById("t3-rail-ctx-submenu");
       if (!sub) {
-        sub = document.createElement('div');
-        sub.id = 't3-rail-ctx-submenu';
-        sub.setAttribute('data-quota-ui-managed', 'true');
-        sub.setAttribute('role', 'menu');
-        sub.setAttribute('data-open', '0');
+        sub = document.createElement("div");
+        sub.id = "t3-rail-ctx-submenu";
+        sub.setAttribute("data-quota-ui-managed", "true");
+        sub.setAttribute("role", "menu");
+        sub.setAttribute("data-open", "0");
         document.body.appendChild(sub);
       }
       return sub;
     }
 
     function closeRailSubmenu() {
-      const sub = document.getElementById('t3-rail-ctx-submenu');
-      if (sub && sub.getAttribute('data-open') === '1') {
+      const sub = document.getElementById("t3-rail-ctx-submenu");
+      if (sub && sub.getAttribute("data-open") === "1") {
         setFloatingOpenState(sub, false);
       }
       document
         .querySelectorAll('#t3-rail-ctx-menu .t3-rcm-item[data-sub-open="1"]')
-        .forEach((el) => el.removeAttribute('data-sub-open'));
+        .forEach((el) => el.removeAttribute("data-sub-open"));
     }
 
     function closeRailContextMenu() {
       closeRailSubmenu();
-      const menu = document.getElementById('t3-rail-ctx-menu');
-      if (menu && menu.getAttribute('data-open') === '1') {
+      const menu = document.getElementById("t3-rail-ctx-menu");
+      if (menu && menu.getAttribute("data-open") === "1") {
         setFloatingOpenState(menu, false);
       }
     }
@@ -2161,7 +2329,7 @@
     function resolveRailItemProjectRefs(item) {
       const bridge = getExportBridge();
       const bridgeProjects =
-        bridge && typeof bridge.listProjectsSnapshot === 'function'
+        bridge && typeof bridge.listProjectsSnapshot === "function"
           ? bridge.listProjectsSnapshot()
           : [];
       const pool =
@@ -2174,59 +2342,59 @@
 
     function openProjectExportSubmenu(triggerBtn, item) {
       const sub = ensureRailSubmenu();
-      sub.innerHTML = '';
-      triggerBtn.setAttribute('data-sub-open', '1');
+      sub.innerHTML = "";
+      triggerBtn.setAttribute("data-sub-open", "1");
 
       const bridge = getExportBridge();
       const projectRefs = resolveRailItemProjectRefs(item);
       const counts =
-        bridge && typeof bridge.countProjectThreads === 'function' && projectRefs.length > 0
+        bridge && typeof bridge.countProjectThreads === "function" && projectRefs.length > 0
           ? bridge.countProjectThreads(projectRefs)
           : { activeOrSettled: item.activeCount || 0, archived: 0, total: item.activeCount || 0 };
       const countHint = `${counts.activeOrSettled} 条`;
 
       const subItems = [
         {
-          icon: 'globe-2',
-          iconColor: 'var(--primary)',
-          label: '导出全部为 HTML 文件夹 (.zip)',
+          icon: "globe-2",
+          iconColor: "var(--primary)",
+          label: "导出全部为 HTML 文件夹 (.zip)",
           hint: countHint,
           disabled: counts.activeOrSettled === 0,
           onRun: () => {
-            if (bridge && typeof bridge.exportProjectFolderZip === 'function') {
+            if (bridge && typeof bridge.exportProjectFolderZip === "function") {
               void bridge.exportProjectFolderZip({
                 projectRefs,
                 projectTitle: item.label,
-                format: 'html',
+                format: "html",
               });
             }
           },
         },
         {
-          icon: 'file-text',
-          iconColor: 'var(--success-foreground, var(--success, #10b981))',
-          label: '导出全部为 Markdown 文件夹 (.zip)',
+          icon: "file-text",
+          iconColor: "var(--success-foreground, var(--success, #10b981))",
+          label: "导出全部为 Markdown 文件夹 (.zip)",
           hint: countHint,
           disabled: counts.activeOrSettled === 0,
           onRun: () => {
-            if (bridge && typeof bridge.exportProjectFolderZip === 'function') {
+            if (bridge && typeof bridge.exportProjectFolderZip === "function") {
               void bridge.exportProjectFolderZip({
                 projectRefs,
                 projectTitle: item.label,
-                format: 'md',
+                format: "md",
               });
             }
           },
         },
         { sep: true },
         {
-          icon: 'list-checks',
-          iconColor: '',
-          label: '勾选会话 / 含已归档 / 合并单文件…',
-          hint: counts.archived > 0 ? `+${counts.archived} 归档` : '',
+          icon: "list-checks",
+          iconColor: "",
+          label: "勾选会话 / 含已归档 / 合并单文件…",
+          hint: counts.archived > 0 ? `+${counts.archived} 归档` : "",
           disabled: false,
           onRun: () => {
-            if (bridge && typeof bridge.openBatchPickerDialog === 'function') {
+            if (bridge && typeof bridge.openBatchPickerDialog === "function") {
               bridge.openBatchPickerDialog({
                 projectRefs,
                 projectTitle: item.label,
@@ -2238,20 +2406,20 @@
 
       for (const entry of subItems) {
         if (entry.sep) {
-          const sep = document.createElement('div');
-          sep.className = 't3-rcm-sep';
+          const sep = document.createElement("div");
+          sep.className = "t3-rcm-sep";
           sub.appendChild(sep);
           continue;
         }
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 't3-rcm-item';
-        btn.setAttribute('role', 'menuitem');
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "t3-rcm-item";
+        btn.setAttribute("role", "menuitem");
         if (entry.disabled) btn.disabled = true;
-        btn.innerHTML = `<span class="t3-rcm-icon" ${entry.iconColor ? `style="color:${entry.iconColor}"` : ''}>${svgIcon(entry.icon, 14)}</span><span class="t3-rcm-label"></span><span class="t3-rcm-hint"></span>`;
-        btn.querySelector('.t3-rcm-label').textContent = entry.label;
-        btn.querySelector('.t3-rcm-hint').textContent = entry.hint || '';
-        btn.addEventListener('click', (ev) => {
+        btn.innerHTML = `<span class="t3-rcm-icon" ${entry.iconColor ? `style="color:${entry.iconColor}"` : ""}>${svgIcon(entry.icon, 14)}</span><span class="t3-rcm-label"></span><span class="t3-rcm-hint"></span>`;
+        btn.querySelector(".t3-rcm-label").textContent = entry.label;
+        btn.querySelector(".t3-rcm-hint").textContent = entry.hint || "";
+        btn.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           closeRailContextMenu();
@@ -2260,15 +2428,17 @@
         sub.appendChild(btn);
       }
 
-      const parentMenu = document.getElementById('t3-rail-ctx-menu');
+      const parentMenu = document.getElementById("t3-rail-ctx-menu");
       if (parentMenu && sub.previousElementSibling !== parentMenu) {
         document.body.appendChild(sub);
       }
-      sub.style.left = '-9999px';
-      sub.style.top = '-9999px';
+      sub.style.left = "-9999px";
+      sub.style.top = "-9999px";
       setFloatingOpenState(sub, true);
 
-      const parentRect = parentMenu ? parentMenu.getBoundingClientRect() : triggerBtn.getBoundingClientRect();
+      const parentRect = parentMenu
+        ? parentMenu.getBoundingClientRect()
+        : triggerBtn.getBoundingClientRect();
       const trigRect = triggerBtn.getBoundingClientRect();
       const subRect = sub.getBoundingClientRect();
 
@@ -2276,10 +2446,7 @@
       if (left + subRect.width > window.innerWidth - 8) {
         left = Math.max(8, parentRect.left - subRect.width - 5);
       }
-      const top = Math.min(
-        window.innerHeight - subRect.height - 10,
-        Math.max(8, trigRect.top - 5)
-      );
+      const top = Math.min(window.innerHeight - subRect.height - 10, Math.max(8, trigRect.top - 5));
       sub.style.left = `${Math.round(left)}px`;
       sub.style.top = `${Math.round(top)}px`;
     }
@@ -2302,49 +2469,49 @@
       const canMoveDown = tierIdx >= 0 && tierIdx < tierItems.length - 1;
 
       const menu = ensureRailContextMenu();
-      menu.innerHTML = '';
+      menu.innerHTML = "";
 
-      const titleBar = document.createElement('div');
-      titleBar.className = 't3-rcm-header';
+      const titleBar = document.createElement("div");
+      titleBar.className = "t3-rcm-header";
       titleBar.textContent = item.label;
       menu.appendChild(titleBar);
 
       const actions = [
         {
-          id: 'pin',
-          label: item.pinned ? '取消置顶' : '置顶',
-          icon: item.pinned ? 'pin-off' : 'pin',
+          id: "pin",
+          label: item.pinned ? "取消置顶" : "置顶",
+          icon: item.pinned ? "pin-off" : "pin",
           disabled: item.canPin === false,
           onRun: () => toggleRailItemPin(item, allCombinedValues),
         },
         {
-          id: 'up',
-          label: '向上移动',
-          icon: 'arrow-up',
+          id: "up",
+          label: "向上移动",
+          icon: "arrow-up",
           disabled: !canMoveUp,
           onRun: () => moveRailItem(item.value, -1, tierItems),
         },
         {
-          id: 'down',
-          label: '向下移动',
-          icon: 'arrow-down',
+          id: "down",
+          label: "向下移动",
+          icon: "arrow-down",
           disabled: !canMoveDown,
           onRun: () => moveRailItem(item.value, 1, tierItems),
         },
       ];
 
       for (const act of actions) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 't3-rcm-item';
-        btn.setAttribute('role', 'menuitem');
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "t3-rcm-item";
+        btn.setAttribute("role", "menuitem");
         if (act.disabled) btn.disabled = true;
         btn.innerHTML = `<span class="t3-rcm-icon">${svgIcon(act.icon, 14)}</span><span class="t3-rcm-label"></span>`;
-        btn.querySelector('.t3-rcm-label').textContent = act.label;
-        btn.addEventListener('pointerenter', () => {
+        btn.querySelector(".t3-rcm-label").textContent = act.label;
+        btn.addEventListener("pointerenter", () => {
           closeRailSubmenu();
         });
-        btn.addEventListener('click', (ev) => {
+        btn.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           closeRailContextMenu();
@@ -2353,54 +2520,60 @@
         menu.appendChild(btn);
       }
 
-      const sep = document.createElement('div');
-      sep.className = 't3-rcm-sep';
+      const sep = document.createElement("div");
+      sep.className = "t3-rcm-sep";
       menu.appendChild(sep);
 
-      const exportSubBtn = document.createElement('button');
-      exportSubBtn.type = 'button';
-      exportSubBtn.className = 't3-rcm-item t3-rcm-item--sub';
-      exportSubBtn.setAttribute('role', 'menuitem');
-      exportSubBtn.setAttribute('aria-haspopup', 'menu');
-      exportSubBtn.innerHTML = `<span class="t3-rcm-icon">${svgIcon('folder-down', 14)}</span><span class="t3-rcm-label">导出项目文件夹</span><span class="t3-rcm-arrow">${svgIcon('chevron-right', 13)}</span>`;
-      exportSubBtn.addEventListener('pointerenter', () => {
+      const exportSubBtn = document.createElement("button");
+      exportSubBtn.type = "button";
+      exportSubBtn.className = "t3-rcm-item t3-rcm-item--sub";
+      exportSubBtn.setAttribute("role", "menuitem");
+      exportSubBtn.setAttribute("aria-haspopup", "menu");
+      exportSubBtn.innerHTML = `<span class="t3-rcm-icon">${svgIcon("folder-down", 14)}</span><span class="t3-rcm-label">导出项目文件夹</span><span class="t3-rcm-arrow">${svgIcon("chevron-right", 13)}</span>`;
+      exportSubBtn.addEventListener("pointerenter", () => {
         closeRailSubmenu();
         openProjectExportSubmenu(exportSubBtn, item);
       });
-      exportSubBtn.addEventListener('click', (ev) => {
+      exportSubBtn.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         openProjectExportSubmenu(exportSubBtn, item);
       });
       menu.appendChild(exportSubBtn);
 
-      menu.style.left = '-9999px';
-      menu.style.top = '-9999px';
+      menu.style.left = "-9999px";
+      menu.style.top = "-9999px";
       lastResizeWidth = window.innerWidth;
       setFloatingOpenState(menu, true);
       const mRect = menu.getBoundingClientRect();
-      const x = Math.min(window.innerWidth - Math.max(184, mRect.width) - 8, Math.max(8, mouseEvent.clientX + 6));
-      const y = Math.min(window.innerHeight - Math.max(190, mRect.height) - 10, Math.max(8, mouseEvent.clientY - 6));
+      const x = Math.min(
+        window.innerWidth - Math.max(184, mRect.width) - 8,
+        Math.max(8, mouseEvent.clientX + 6),
+      );
+      const y = Math.min(
+        window.innerHeight - Math.max(190, mRect.height) - 10,
+        Math.max(8, mouseEvent.clientY - 6),
+      );
       menu.style.left = `${Math.round(x)}px`;
       menu.style.top = `${Math.round(y)}px`;
     }
 
     function ensureNotifPopover() {
-      let pop = document.getElementById('t3-notif-popover');
+      let pop = document.getElementById("t3-notif-popover");
       if (!pop) {
-        pop = document.createElement('div');
-        pop.id = 't3-notif-popover';
-        pop.setAttribute('data-quota-ui-managed', 'true');
-        pop.setAttribute('aria-label', '已完成对话列表');
-        pop.setAttribute('data-open', '0');
-        pop.addEventListener('pointerdown', () => {
+        pop = document.createElement("div");
+        pop.id = "t3-notif-popover";
+        pop.setAttribute("data-quota-ui-managed", "true");
+        pop.setAttribute("aria-label", "已完成对话列表");
+        pop.setAttribute("data-open", "0");
+        pop.addEventListener("pointerdown", () => {
           isPressingNotifPopover = true;
         });
         const releasePress = () => {
           isPressingNotifPopover = false;
         };
-        window.addEventListener('pointerup', releasePress, true);
-        window.addEventListener('pointercancel', releasePress, true);
+        window.addEventListener("pointerup", releasePress, true);
+        window.addEventListener("pointercancel", releasePress, true);
         document.body.appendChild(pop);
       }
       return pop;
@@ -2408,8 +2581,8 @@
 
     function closeNotifPopover() {
       isPressingNotifPopover = false;
-      const pop = document.getElementById('t3-notif-popover');
-      if (pop && pop.getAttribute('data-open') === '1') {
+      const pop = document.getElementById("t3-notif-popover");
+      if (pop && pop.getAttribute("data-open") === "1") {
         setFloatingOpenState(pop, false);
       }
     }
@@ -2420,7 +2593,7 @@
       if (r.width === 0 && r.height === 0) return;
       const vh = Math.max(180, window.innerHeight);
       const vw = Math.max(280, window.innerWidth);
-      const maxCap = pop.id === 't3-notif-popover' ? 440 : 520;
+      const maxCap = pop.id === "t3-notif-popover" ? 440 : 520;
       pop.style.maxHeight = `${Math.min(maxCap, Math.max(150, vh - 24))}px`;
       const pRect = pop.getBoundingClientRect();
       const popW = Math.min(vw - 24, Math.max(220, pRect.width || 304));
@@ -2431,21 +2604,21 @@
       const maxOffset = Math.max(12, vh - popH - 12);
       if (openDownward) {
         pop.style.top = `${Math.max(12, Math.min(maxOffset, Math.round(r.top)))}px`;
-        pop.style.bottom = 'auto';
+        pop.style.bottom = "auto";
       } else {
-        pop.style.top = 'auto';
+        pop.style.top = "auto";
         pop.style.bottom = `${Math.max(12, Math.min(maxOffset, Math.round(vh - r.bottom)))}px`;
       }
     }
 
     function repositionOpenRailPopovers() {
-      const notifPop = document.getElementById('t3-notif-popover');
-      if (notifPop && notifPop.getAttribute('data-open') === '1') {
+      const notifPop = document.getElementById("t3-notif-popover");
+      if (notifPop && notifPop.getAttribute("data-open") === "1") {
         const btn = document.querySelector('#t3-project-rail button[data-rail-value="__notify__"]');
         if (btn) positionRailPopoverAtAnchor(notifPop, btn, true);
       }
-      const expPop = document.getElementById('t3-export-popover');
-      if (expPop && expPop.getAttribute('data-open') === '1') {
+      const expPop = document.getElementById("t3-export-popover");
+      if (expPop && expPop.getAttribute("data-open") === "1") {
         const btn = document.querySelector('#t3-project-rail button[data-rail-value="__export__"]');
         if (btn) positionRailPopoverAtAnchor(expPop, btn, false);
       }
@@ -2454,91 +2627,98 @@
     function renderNotifPopoverContent(force = false) {
       const pop = ensureNotifPopover();
       const sig = completedHistory
-        .map((it) => `${it.uid}:${it.unread !== false ? 1 : 0}:${it.title || ''}`)
-        .join('|');
-      if (!force && (isPressingNotifPopover || (sig === lastNotifRenderSig && pop.children.length > 0))) {
+        .map((it) => `${it.uid}:${it.unread !== false ? 1 : 0}:${it.title || ""}`)
+        .join("|");
+      if (
+        !force &&
+        (isPressingNotifPopover || (sig === lastNotifRenderSig && pop.children.length > 0))
+      ) {
         return;
       }
       lastNotifRenderSig = sig;
-      const prevNpScroll = pop.querySelector('.t3-np-list')?.scrollTop || 0;
-      pop.innerHTML = '';
+      const prevNpScroll = pop.querySelector(".t3-np-list")?.scrollTop || 0;
+      pop.innerHTML = "";
 
       const unreadLen = completedHistory.filter((it) => it.unread !== false).length;
-      const header = document.createElement('div');
-      header.className = 't3-np-header';
+      const header = document.createElement("div");
+      header.className = "t3-np-header";
       header.innerHTML = `
         <div class="t3-np-title-wrap">
           <span class="t3-np-title">已完成列表</span>
           <span class="t3-np-pwa-tag">${unreadLen > 0 ? `${unreadLen} 未读 / 共 ${completedHistory.length}` : completedHistory.length}</span>
         </div>
         <div class="t3-np-actions">
-          ${completedHistory.length > 0 ? '<button type="button" class="t3-np-link-btn" data-act="clear">清空全部</button>' : ''}
+          ${completedHistory.length > 0 ? '<button type="button" class="t3-np-link-btn" data-act="clear">清空全部</button>' : ""}
         </div>
       `;
       const clearBtn = header.querySelector('[data-act="clear"]');
       if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
+        clearBtn.addEventListener("click", () => {
           clearAllCompletedItems();
         });
       }
       pop.appendChild(header);
 
-      const list = document.createElement('div');
-      list.className = 't3-np-list';
+      const list = document.createElement("div");
+      list.className = "t3-np-list";
       if (!completedHistory.length) {
-        const empty = document.createElement('div');
-        empty.className = 't3-np-empty';
-        empty.textContent = '暂无已完成对话';
+        const empty = document.createElement("div");
+        empty.className = "t3-np-empty";
+        empty.textContent = "暂无已完成对话";
         list.appendChild(empty);
       } else {
         for (const item of completedHistory) {
           const isItemUnread = item.unread !== false;
-          const row = document.createElement('div');
-          row.className = 't3-np-item';
+          const row = document.createElement("div");
+          row.className = "t3-np-item";
           if (!isItemUnread) {
-            row.style.opacity = '0.78';
+            row.style.opacity = "0.78";
           }
           const iconHtml = item.isWorkflow
             ? '<span class="t3-np-item-wf-icon" style="display:inline-flex;align-items:center;color:' +
-              (isItemUnread ? 'var(--warning-foreground, var(--warning, #f59e0b))' : 'var(--muted-foreground)') +
+              (isItemUnread
+                ? "var(--warning-foreground, var(--warning, #f59e0b))"
+                : "var(--muted-foreground)") +
               ';flex-shrink:0;margin-top:2px;">' +
-              svgIcon('workflow', 13) +
-              '</span>'
+              svgIcon("workflow", 13) +
+              "</span>"
             : '<span class="t3-np-item-dot" style="--dot-color:' +
-              (isItemUnread ? item.colorHex || 'var(--success, #10b981)' : 'var(--muted-foreground)') +
+              (isItemUnread
+                ? item.colorHex || "var(--success, #10b981)"
+                : "var(--muted-foreground)") +
               '"></span>';
           const projStyle =
             item.isWorkflow && isItemUnread
-              ? 'color:var(--warning-foreground, var(--warning, #f59e0b));font-weight:600;'
-              : '';
-          const durPrefix = item.durationStr ? item.durationStr + ' · ' : '';
+              ? "color:var(--warning-foreground, var(--warning, #f59e0b));font-weight:600;"
+              : "";
+          const durPrefix = item.durationStr ? item.durationStr + " · " : "";
           row.innerHTML =
             '<button type="button" class="t3-np-item-jump">' +
             iconHtml +
             '<span class="t3-np-item-main">' +
             '<span class="t3-np-item-top">' +
             '<span class="t3-np-item-proj"' +
-            (projStyle ? ' style="' + projStyle + '"' : '') +
-            '></span>' +
+            (projStyle ? ' style="' + projStyle + '"' : "") +
+            "></span>" +
             '<span class="t3-np-item-time">' +
             durPrefix +
             fmtClockTime(item.createdAt) +
-            '</span>' +
-            '</span>' +
+            "</span>" +
+            "</span>" +
             '<span class="t3-np-item-title"></span>' +
-            '</span>' +
-            '</button>' +
+            "</span>" +
+            "</button>" +
             '<button type="button" class="t3-np-item-remove" aria-label="移除此记录" title="移除此记录">' +
-            svgIcon('x', 13) +
-            '</button>';
-          row.querySelector('.t3-np-item-proj').textContent = item.projectTitle || '未归类';
-          row.querySelector('.t3-np-item-title').textContent = item.title || '未命名会话';
-          row.querySelector('.t3-np-item-jump').addEventListener('click', (ev) => {
+            svgIcon("x", 13) +
+            "</button>";
+          row.querySelector(".t3-np-item-proj").textContent = item.projectTitle || "未归类";
+          row.querySelector(".t3-np-item-title").textContent = item.title || "未命名会话";
+          row.querySelector(".t3-np-item-jump").addEventListener("click", (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
             jumpToTask(item.environmentId, item.threadId, item.projectValue, item);
           });
-          row.querySelector('.t3-np-item-remove').addEventListener('click', (e) => {
+          row.querySelector(".t3-np-item-remove").addEventListener("click", (e) => {
             e.stopPropagation();
             removeCompletedItem(item.uid);
           });
@@ -2560,14 +2740,14 @@
       closeWorkflowQuickHubFromRail();
       closeRailContextMenu();
       const pop = ensureNotifPopover();
-      if (pop.getAttribute('data-open') === '1') {
+      if (pop.getAttribute("data-open") === "1") {
         closeNotifPopover();
         return;
       }
       renderNotifPopoverContent(true);
-      pop.style.left = '-9999px';
-      pop.style.top = '-9999px';
-      pop.style.bottom = 'auto';
+      pop.style.left = "-9999px";
+      pop.style.top = "-9999px";
+      pop.style.bottom = "auto";
       lastResizeWidth = window.innerWidth;
       setFloatingOpenState(pop, true);
       positionRailPopoverAtAnchor(pop, anchorBtn, true);
@@ -2588,19 +2768,19 @@
       closeRailSubmenu();
 
       const menu = ensureRailContextMenu();
-      menu.innerHTML = '';
+      menu.innerHTML = "";
 
-      const titleBar = document.createElement('div');
-      titleBar.className = 't3-rcm-header';
-      titleBar.textContent = '所有项目';
+      const titleBar = document.createElement("div");
+      titleBar.className = "t3-rcm-header";
+      titleBar.textContent = "所有项目";
       menu.appendChild(titleBar);
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 't3-rcm-item';
-      btn.setAttribute('role', 'menuitem');
-      btn.innerHTML = `<span class="t3-rcm-icon" style="color:var(--primary)">${svgIcon('plus', 14)}</span><span class="t3-rcm-label">新建收藏夹…</span>`;
-      btn.addEventListener('click', (ev) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "t3-rcm-item";
+      btn.setAttribute("role", "menuitem");
+      btn.innerHTML = `<span class="t3-rcm-icon" style="color:var(--primary)">${svgIcon("plus", 14)}</span><span class="t3-rcm-label">新建收藏夹…</span>`;
+      btn.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         closeRailContextMenu();
@@ -2608,13 +2788,19 @@
       });
       menu.appendChild(btn);
 
-      menu.style.left = '-9999px';
-      menu.style.top = '-9999px';
+      menu.style.left = "-9999px";
+      menu.style.top = "-9999px";
       lastResizeWidth = window.innerWidth;
       setFloatingOpenState(menu, true);
       const mRect = menu.getBoundingClientRect();
-      const x = Math.min(window.innerWidth - Math.max(168, mRect.width) - 8, Math.max(8, mouseEvent.clientX + 6));
-      const y = Math.min(window.innerHeight - Math.max(96, mRect.height) - 10, Math.max(8, mouseEvent.clientY - 6));
+      const x = Math.min(
+        window.innerWidth - Math.max(168, mRect.width) - 8,
+        Math.max(8, mouseEvent.clientX + 6),
+      );
+      const y = Math.min(
+        window.innerHeight - Math.max(96, mRect.height) - 10,
+        Math.max(8, mouseEvent.clientY - 6),
+      );
       menu.style.left = `${Math.round(x)}px`;
       menu.style.top = `${Math.round(y)}px`;
     }
@@ -2633,43 +2819,43 @@
       closeRailSubmenu();
 
       const menu = ensureRailContextMenu();
-      menu.innerHTML = '';
+      menu.innerHTML = "";
 
-      const titleBar = document.createElement('div');
-      titleBar.className = 't3-rcm-header';
+      const titleBar = document.createElement("div");
+      titleBar.className = "t3-rcm-header";
       titleBar.textContent = fav.name;
       menu.appendChild(titleBar);
 
       const entries = [
         {
-          icon: 'pen-line',
-          label: '编辑收藏夹…',
+          icon: "pen-line",
+          label: "编辑收藏夹…",
           disabled: false,
           onRun: () => openFavoriteEditorDialog(fav, null),
         },
         {
-          icon: 'plus',
-          label: '新建收藏夹…',
+          icon: "plus",
+          label: "新建收藏夹…",
           disabled: false,
           onRun: () => openFavoriteEditorDialog(null, null),
         },
         { sep: true },
         {
-          icon: 'arrow-up',
-          label: '向上移动',
+          icon: "arrow-up",
+          label: "向上移动",
           disabled: favIndex <= 0,
           onRun: () => moveFavoriteItem(fav.id, -1),
         },
         {
-          icon: 'arrow-down',
-          label: '向下移动',
+          icon: "arrow-down",
+          label: "向下移动",
           disabled: favIndex < 0 || favIndex >= totalFavs - 1,
           onRun: () => moveFavoriteItem(fav.id, 1),
         },
         { sep: true },
         {
-          icon: 'trash-2',
-          label: '删除收藏夹',
+          icon: "trash-2",
+          label: "删除收藏夹",
           destructive: true,
           disabled: false,
           onRun: () => deleteFavoriteById(fav.id),
@@ -2678,20 +2864,20 @@
 
       for (const act of entries) {
         if (act.sep) {
-          const sep = document.createElement('div');
-          sep.className = 't3-rcm-sep';
+          const sep = document.createElement("div");
+          sep.className = "t3-rcm-sep";
           menu.appendChild(sep);
           continue;
         }
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 't3-rcm-item';
-        if (act.destructive) btn.style.color = 'var(--destructive, #ef4444)';
-        btn.setAttribute('role', 'menuitem');
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "t3-rcm-item";
+        if (act.destructive) btn.style.color = "var(--destructive, #ef4444)";
+        btn.setAttribute("role", "menuitem");
         if (act.disabled) btn.disabled = true;
-        btn.innerHTML = `<span class="t3-rcm-icon" ${act.destructive ? 'style="color:var(--destructive, #ef4444)"' : ''}>${svgIcon(act.icon, 14)}</span><span class="t3-rcm-label"></span>`;
-        btn.querySelector('.t3-rcm-label').textContent = act.label;
-        btn.addEventListener('click', (ev) => {
+        btn.innerHTML = `<span class="t3-rcm-icon" ${act.destructive ? 'style="color:var(--destructive, #ef4444)"' : ""}>${svgIcon(act.icon, 14)}</span><span class="t3-rcm-label"></span>`;
+        btn.querySelector(".t3-rcm-label").textContent = act.label;
+        btn.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           closeRailContextMenu();
@@ -2700,34 +2886,40 @@
         menu.appendChild(btn);
       }
 
-      menu.style.left = '-9999px';
-      menu.style.top = '-9999px';
+      menu.style.left = "-9999px";
+      menu.style.top = "-9999px";
       lastResizeWidth = window.innerWidth;
       setFloatingOpenState(menu, true);
       const mRect = menu.getBoundingClientRect();
-      const x = Math.min(window.innerWidth - Math.max(176, mRect.width) - 8, Math.max(8, mouseEvent.clientX + 6));
-      const y = Math.min(window.innerHeight - Math.max(190, mRect.height) - 10, Math.max(8, mouseEvent.clientY - 6));
+      const x = Math.min(
+        window.innerWidth - Math.max(176, mRect.width) - 8,
+        Math.max(8, mouseEvent.clientX + 6),
+      );
+      const y = Math.min(
+        window.innerHeight - Math.max(190, mRect.height) - 10,
+        Math.max(8, mouseEvent.clientY - 6),
+      );
       menu.style.left = `${Math.round(x)}px`;
       menu.style.top = `${Math.round(y)}px`;
     }
 
     function closeFavoriteEditorDialog() {
-      const backdrop = document.getElementById('t3-fav-dialog-backdrop');
+      const backdrop = document.getElementById("t3-fav-dialog-backdrop");
       if (backdrop) {
         setFloatingOpenState(backdrop, false);
-        backdrop.innerHTML = '';
+        backdrop.innerHTML = "";
       }
     }
 
     function openFavoriteEditorDialog(existingFav = null, pendingThread = null) {
       closeAllFloatingPopovers();
-      let backdrop = document.getElementById('t3-fav-dialog-backdrop');
+      let backdrop = document.getElementById("t3-fav-dialog-backdrop");
       if (!backdrop) {
-        backdrop = document.createElement('div');
-        backdrop.id = 't3-fav-dialog-backdrop';
-        backdrop.setAttribute('data-quota-ui-managed', 'true');
-        backdrop.setAttribute('data-open', '0');
-        backdrop.addEventListener('pointerdown', (ev) => {
+        backdrop = document.createElement("div");
+        backdrop.id = "t3-fav-dialog-backdrop";
+        backdrop.setAttribute("data-quota-ui-managed", "true");
+        backdrop.setAttribute("data-open", "0");
+        backdrop.addEventListener("pointerdown", (ev) => {
           if (ev.target === backdrop) closeFavoriteEditorDialog();
         });
         document.body.appendChild(backdrop);
@@ -2744,16 +2936,17 @@
         isEdit && COLOR_MAP[existingFav.color]
           ? existingFav.color
           : FAVORITE_COLOR_CHOICES[curFavs.length % FAVORITE_COLOR_CHOICES.length];
-      let draftThreads = isEdit && Array.isArray(existingFav.threads) ? [...existingFav.threads] : [];
+      let draftThreads =
+        isEdit && Array.isArray(existingFav.threads) ? [...existingFav.threads] : [];
 
       backdrop.innerHTML = `
-        <div id="t3-fav-dialog" role="dialog" aria-modal="true" aria-label="${isEdit ? '编辑收藏夹' : '新建收藏夹'}">
+        <div id="t3-fav-dialog" role="dialog" aria-modal="true" aria-label="${isEdit ? "编辑收藏夹" : "新建收藏夹"}">
           <div class="t3-fd-header">
             <div class="t3-fd-title-row">
               <span class="t3-fd-preview-icon"></span>
-              <div class="t3-fd-title">${isEdit ? '编辑收藏夹' : '新建收藏夹'}</div>
+              <div class="t3-fd-title">${isEdit ? "编辑收藏夹" : "新建收藏夹"}</div>
             </div>
-            <button type="button" class="t3-fd-close" aria-label="关闭">${svgIcon('x', 15)}</button>
+            <button type="button" class="t3-fd-close" aria-label="关闭">${svgIcon("x", 15)}</button>
           </div>
           <div class="t3-fd-body">
             <label class="t3-fd-field">
@@ -2776,54 +2969,54 @@
                     <span class="t3-fd-label">已收藏对话 <span class="t3-fd-sel-count"></span></span>
                     <div class="t3-fd-proj-list"></div>
                   </div>`
-                : ''
+                : ""
             }
           </div>
           <div class="t3-fd-footer">
             <div class="t3-fd-footer-left">
-              ${isEdit ? `<button type="button" class="t3-fd-btn t3-fd-btn--danger" data-act="delete">${svgIcon('trash-2', 13)}<span>删除</span></button>` : ''}
+              ${isEdit ? `<button type="button" class="t3-fd-btn t3-fd-btn--danger" data-act="delete">${svgIcon("trash-2", 13)}<span>删除</span></button>` : ""}
             </div>
             <div class="t3-fd-footer-right">
               <button type="button" class="t3-fd-btn" data-act="cancel">取消</button>
-              <button type="button" class="t3-fd-btn t3-fd-btn--primary" data-act="save">${isEdit ? '保存' : '创建'}</button>
+              <button type="button" class="t3-fd-btn t3-fd-btn--primary" data-act="save">${isEdit ? "保存" : "创建"}</button>
             </div>
           </div>
         </div>
       `;
 
-      const dialog = backdrop.querySelector('#t3-fav-dialog');
-      const previewIcon = dialog.querySelector('.t3-fd-preview-icon');
-      const nameInput = dialog.querySelector('.t3-fd-input');
-      const iconsWrap = dialog.querySelector('.t3-fd-icons');
-      const colorsWrap = dialog.querySelector('.t3-fd-colors');
-      const selCountEl = dialog.querySelector('.t3-fd-sel-count');
-      const threadListEl = dialog.querySelector('.t3-fd-proj-list');
-      const threadsSectionEl = dialog.querySelector('.t3-fd-threads-section');
+      const dialog = backdrop.querySelector("#t3-fav-dialog");
+      const previewIcon = dialog.querySelector(".t3-fd-preview-icon");
+      const nameInput = dialog.querySelector(".t3-fd-input");
+      const iconsWrap = dialog.querySelector(".t3-fd-icons");
+      const colorsWrap = dialog.querySelector(".t3-fd-colors");
+      const selCountEl = dialog.querySelector(".t3-fd-sel-count");
+      const threadListEl = dialog.querySelector(".t3-fd-proj-list");
+      const threadsSectionEl = dialog.querySelector(".t3-fd-threads-section");
 
       nameInput.value = defaultName;
 
       const syncPreviewAndPickers = () => {
         const hex = COLOR_MAP[chosenColor] || COLOR_MAP.amber;
-        previewIcon.style.setProperty('--item-color', hex);
+        previewIcon.style.setProperty("--item-color", hex);
         previewIcon.innerHTML = svgIcon(chosenIcon, 17);
-        iconsWrap.querySelectorAll('button').forEach((b) => {
-          b.setAttribute('data-active', b.dataset.icon === chosenIcon ? '1' : '0');
+        iconsWrap.querySelectorAll("button").forEach((b) => {
+          b.setAttribute("data-active", b.dataset.icon === chosenIcon ? "1" : "0");
           if (b.dataset.icon === chosenIcon) b.style.color = hex;
-          else b.style.removeProperty('color');
+          else b.style.removeProperty("color");
         });
-        colorsWrap.querySelectorAll('button').forEach((b) => {
-          b.setAttribute('data-active', b.dataset.color === chosenColor ? '1' : '0');
+        colorsWrap.querySelectorAll("button").forEach((b) => {
+          b.setAttribute("data-active", b.dataset.color === chosenColor ? "1" : "0");
         });
         if (selCountEl) selCountEl.textContent = `(${draftThreads.length})`;
       };
 
       for (const ic of FAVORITE_ICON_CHOICES) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 't3-fd-icon-choice';
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "t3-fd-icon-choice";
         b.dataset.icon = ic;
         b.innerHTML = svgIcon(ic, 14);
-        b.addEventListener('click', () => {
+        b.addEventListener("click", () => {
           chosenIcon = ic;
           syncPreviewAndPickers();
         });
@@ -2831,13 +3024,13 @@
       }
 
       for (const col of FAVORITE_COLOR_CHOICES) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 't3-fd-color-choice';
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "t3-fd-color-choice";
         b.dataset.color = col;
-        b.style.setProperty('--swatch-color', COLOR_MAP[col]);
-        b.setAttribute('aria-label', col);
-        b.addEventListener('click', () => {
+        b.style.setProperty("--swatch-color", COLOR_MAP[col]);
+        b.setAttribute("aria-label", col);
+        b.addEventListener("click", () => {
           chosenColor = col;
           syncPreviewAndPickers();
         });
@@ -2846,27 +3039,28 @@
 
       const renderThreadList = () => {
         if (!threadListEl) return;
-        threadListEl.innerHTML = '';
+        threadListEl.innerHTML = "";
         if (draftThreads.length === 0) {
-          if (threadsSectionEl) threadsSectionEl.style.display = 'none';
+          if (threadsSectionEl) threadsSectionEl.style.display = "none";
           return;
         }
         for (const entry of draftThreads) {
-          const row = document.createElement('div');
-          row.className = 't3-fd-thread-row';
+          const row = document.createElement("div");
+          row.className = "t3-fd-thread-row";
           row.innerHTML = `
             <div class="t3-fd-thread-meta">
               <span class="t3-fd-thread-title"></span>
-              ${entry.projectTitleSnapshot ? '<span class="t3-fd-thread-proj"></span>' : ''}
+              ${entry.projectTitleSnapshot ? '<span class="t3-fd-thread-proj"></span>' : ""}
             </div>
-            <button type="button" class="t3-fd-thread-rm" title="移出收藏夹" aria-label="移出收藏夹">${svgIcon('x', 12)}</button>
+            <button type="button" class="t3-fd-thread-rm" title="移出收藏夹" aria-label="移出收藏夹">${svgIcon("x", 12)}</button>
           `;
-          row.querySelector('.t3-fd-thread-title').textContent = entry.titleSnapshot || '未命名会话';
-          const projEl = row.querySelector('.t3-fd-thread-proj');
+          row.querySelector(".t3-fd-thread-title").textContent =
+            entry.titleSnapshot || "未命名会话";
+          const projEl = row.querySelector(".t3-fd-thread-proj");
           if (projEl) projEl.textContent = entry.projectTitleSnapshot;
-          row.querySelector('.t3-fd-thread-rm').addEventListener('click', () => {
+          row.querySelector(".t3-fd-thread-rm").addEventListener("click", () => {
             draftThreads = draftThreads.filter(
-              (t) => !(t.environmentId === entry.environmentId && t.threadId === entry.threadId)
+              (t) => !(t.environmentId === entry.environmentId && t.threadId === entry.threadId),
             );
             syncPreviewAndPickers();
             renderThreadList();
@@ -2876,13 +3070,13 @@
       };
 
       const showSaveError = (msgText) => {
-        let errEl = dialog.querySelector('.t3-fd-save-error');
+        let errEl = dialog.querySelector(".t3-fd-save-error");
         if (!errEl) {
-          errEl = document.createElement('div');
-          errEl.className = 't3-fd-save-error';
+          errEl = document.createElement("div");
+          errEl.className = "t3-fd-save-error";
           errEl.style.cssText =
-            'color:#ef4444;font-size:11.5px;padding:0 16px 8px;text-align:right;';
-          const footerEl = dialog.querySelector('.t3-fd-footer');
+            "color:#ef4444;font-size:11.5px;padding:0 16px 8px;text-align:right;";
+          const footerEl = dialog.querySelector(".t3-fd-footer");
           if (footerEl && footerEl.parentNode) {
             footerEl.parentNode.insertBefore(errEl, footerEl);
           }
@@ -2891,57 +3085,59 @@
       };
 
       const commitSave = () => {
-        const finalName = nameInput.value.trim() || defaultName || '收藏夹';
+        const finalName = nameInput.value.trim() || defaultName || "收藏夹";
         const bridge = getFavBridge();
         if (!bridge) {
-          showSaveError('收藏模块尚未就绪，请稍后再试');
+          showSaveError("收藏模块尚未就绪，请稍后再试");
           return;
         }
         let ok = false;
         if (isEdit) {
-          if (typeof bridge.updateFolder === 'function') {
+          if (typeof bridge.updateFolder === "function") {
             ok = Boolean(
               bridge.updateFolder(existingFav.id, {
                 name: finalName,
                 icon: chosenIcon,
                 color: chosenColor,
                 threads: draftThreads,
-              })
+              }),
             );
           }
-        } else if (typeof bridge.createFolder === 'function') {
+        } else if (typeof bridge.createFolder === "function") {
           ok = Boolean(
             bridge.createFolder({
               name: finalName,
               icon: chosenIcon,
               color: chosenColor,
               initialThread: pendingThread,
-            })
+            }),
           );
         }
         if (!ok) {
-          showSaveError('本地存储空间不足或写入受限，保存未生效');
+          showSaveError("本地存储空间不足或写入受限，保存未生效");
           return;
         }
         closeFavoriteEditorDialog();
       };
 
-      dialog.querySelector('.t3-fd-close').addEventListener('click', closeFavoriteEditorDialog);
-      dialog.querySelector('[data-act="cancel"]').addEventListener('click', closeFavoriteEditorDialog);
-      dialog.querySelector('[data-act="save"]').addEventListener('click', commitSave);
+      dialog.querySelector(".t3-fd-close").addEventListener("click", closeFavoriteEditorDialog);
+      dialog
+        .querySelector('[data-act="cancel"]')
+        .addEventListener("click", closeFavoriteEditorDialog);
+      dialog.querySelector('[data-act="save"]').addEventListener("click", commitSave);
       const delBtn = dialog.querySelector('[data-act="delete"]');
       if (delBtn && isEdit) {
-        delBtn.addEventListener('click', () => {
+        delBtn.addEventListener("click", () => {
           if (!deleteFavoriteById(existingFav.id)) {
-            showSaveError('本地存储写入受限，删除未生效');
+            showSaveError("本地存储写入受限，删除未生效");
             return;
           }
           closeFavoriteEditorDialog();
         });
       }
-      nameInput.addEventListener('keydown', (ev) => {
+      nameInput.addEventListener("keydown", (ev) => {
         if (ev.isComposing || ev.keyCode === 229) return;
-        if (ev.key === 'Enter') {
+        if (ev.key === "Enter") {
           ev.preventDefault();
           commitSave();
         }
@@ -2958,14 +3154,14 @@
 
     // ==================== Left Rail Export Secondary Menu (#t3-export-popover) ====================
     function ensureExportPopover() {
-      let pop = document.getElementById('t3-export-popover');
+      let pop = document.getElementById("t3-export-popover");
       if (!pop) {
-        pop = document.createElement('div');
-        pop.id = 't3-export-popover';
-        pop.setAttribute('data-quota-ui-managed', 'true');
-        pop.setAttribute('role', 'dialog');
-        pop.setAttribute('aria-label', '会话导出中心');
-        pop.setAttribute('data-open', '0');
+        pop = document.createElement("div");
+        pop.id = "t3-export-popover";
+        pop.setAttribute("data-quota-ui-managed", "true");
+        pop.setAttribute("role", "dialog");
+        pop.setAttribute("aria-label", "会话导出中心");
+        pop.setAttribute("data-open", "0");
         document.body.appendChild(pop);
       }
       return pop;
@@ -2975,14 +3171,14 @@
       document
         .querySelectorAll('#t3-project-rail button[data-rail-value="__export__"]')
         .forEach((btn) => {
-          if (isOpen) btn.setAttribute('data-popover-open', '1');
-          else btn.removeAttribute('data-popover-open');
+          if (isOpen) btn.setAttribute("data-popover-open", "1");
+          else btn.removeAttribute("data-popover-open");
         });
     }
 
     function closeExportPopover() {
-      const pop = document.getElementById('t3-export-popover');
-      if (pop && pop.getAttribute('data-open') === '1') {
+      const pop = document.getElementById("t3-export-popover");
+      if (pop && pop.getAttribute("data-open") === "1") {
         setFloatingOpenState(pop, false);
         syncExportButtonOpenAttr(false);
       }
@@ -2990,44 +3186,44 @@
 
     function renderExportPopoverContent() {
       const pop = ensureExportPopover();
-      pop.innerHTML = '';
+      pop.innerHTML = "";
 
       const bridge = getExportBridge();
       const activeInfo =
-        bridge && typeof bridge.getActiveThreadInfo === 'function'
+        bridge && typeof bridge.getActiveThreadInfo === "function"
           ? bridge.getActiveThreadInfo()
           : null;
       const prefs = readExportPrefsFromRail();
       const uiEnabled = isThreadExportEnabled();
 
       // Header
-      const header = document.createElement('div');
-      header.className = 't3-ep-header';
+      const header = document.createElement("div");
+      header.className = "t3-ep-header";
       header.innerHTML = `
         <span class="t3-ep-title">
-          <span class="t3-ep-title-icon">${svgIcon('download', 14)}</span>
+          <span class="t3-ep-title-icon">${svgIcon("download", 14)}</span>
           <span>会话导出中心</span>
         </span>
         <span class="t3-ep-tag"></span>
       `;
-      header.querySelector('.t3-ep-tag').textContent = activeInfo
+      header.querySelector(".t3-ep-tag").textContent = activeInfo
         ? `当前：${activeInfo.title}`
-        : '未打开会话';
+        : "未打开会话";
       pop.appendChild(header);
 
       // Quick active thread section
-      const cap1 = document.createElement('div');
-      cap1.className = 't3-ep-caption';
-      cap1.textContent = activeInfo ? '当前打开会话快捷导出' : '当前打开会话（请先打开一条对话）';
+      const cap1 = document.createElement("div");
+      cap1.className = "t3-ep-caption";
+      cap1.textContent = activeInfo ? "当前打开会话快捷导出" : "当前打开会话（请先打开一条对话）";
       pop.appendChild(cap1);
 
-      const grid = document.createElement('div');
-      grid.className = 't3-ep-grid';
+      const grid = document.createElement("div");
+      grid.className = "t3-ep-grid";
 
       const makeQuickCard = (format, title, sub, iconName, colorCss) => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 't3-ep-card';
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "t3-ep-card";
         if (!activeInfo) card.disabled = true;
         card.innerHTML = `
           <span class="t3-ep-card-icon" style="color:${colorCss}">${svgIcon(iconName, 16)}</span>
@@ -3036,126 +3232,134 @@
             <span class="t3-ep-card-sub"></span>
           </span>
         `;
-        card.querySelector('.t3-ep-card-title').textContent = title;
-        card.querySelector('.t3-ep-card-sub').textContent = sub;
-        card.addEventListener('click', () => {
+        card.querySelector(".t3-ep-card-title").textContent = title;
+        card.querySelector(".t3-ep-card-sub").textContent = sub;
+        card.addEventListener("click", () => {
           closeExportPopover();
-          if (bridge && typeof bridge.exportActiveThread === 'function') {
+          if (bridge && typeof bridge.exportActiveThread === "function") {
             void bridge.exportActiveThread(format);
           }
         });
         return card;
       };
 
-      grid.appendChild(makeQuickCard('html', '独立网页', '单文件 .html', 'globe-2', 'var(--primary)'));
       grid.appendChild(
-        makeQuickCard('md', 'Markdown', '笔记归档 .md', 'file-text', 'var(--success-foreground, var(--success, #10b981))')
+        makeQuickCard("html", "独立网页", "单文件 .html", "globe-2", "var(--primary)"),
+      );
+      grid.appendChild(
+        makeQuickCard(
+          "md",
+          "Markdown",
+          "笔记归档 .md",
+          "file-text",
+          "var(--success-foreground, var(--success, #10b981))",
+        ),
       );
       pop.appendChild(grid);
 
-      const actionList = document.createElement('div');
-      actionList.className = 't3-ep-list';
+      const actionList = document.createElement("div");
+      actionList.className = "t3-ep-list";
 
       if (activeInfo) {
-        const customActiveBtn = document.createElement('button');
-        customActiveBtn.type = 'button';
-        customActiveBtn.className = 't3-ep-row';
+        const customActiveBtn = document.createElement("button");
+        customActiveBtn.type = "button";
+        customActiveBtn.className = "t3-ep-row";
         customActiveBtn.innerHTML = `
           <span class="t3-ep-row-left">
-            <span class="t3-ep-row-icon">${svgIcon('sliders-horizontal', 14)}</span>
+            <span class="t3-ep-row-icon">${svgIcon("sliders-horizontal", 14)}</span>
             <span>当前会话高级导出选项…</span>
           </span>
         `;
-        customActiveBtn.addEventListener('click', () => {
+        customActiveBtn.addEventListener("click", () => {
           closeExportPopover();
           bridge?.openActiveThreadCustomDialog?.();
         });
         actionList.appendChild(customActiveBtn);
       }
 
-      const batchBtn = document.createElement('button');
-      batchBtn.type = 'button';
-      batchBtn.className = 't3-ep-row';
+      const batchBtn = document.createElement("button");
+      batchBtn.type = "button";
+      batchBtn.className = "t3-ep-row";
       batchBtn.innerHTML = `
         <span class="t3-ep-row-left">
-          <span class="t3-ep-row-icon">${svgIcon('folder-down', 14)}</span>
+          <span class="t3-ep-row-icon">${svgIcon("folder-down", 14)}</span>
           <span>按项目 / 勾选会话批量导出…</span>
         </span>
         <span class="t3-ep-hint">.zip 文件夹</span>
       `;
-      batchBtn.addEventListener('click', () => {
+      batchBtn.addEventListener("click", () => {
         closeExportPopover();
         bridge?.openBatchPickerDialog?.();
       });
       actionList.appendChild(batchBtn);
       pop.appendChild(actionList);
 
-      const sep1 = document.createElement('div');
-      sep1.className = 't3-rcm-sep';
+      const sep1 = document.createElement("div");
+      sep1.className = "t3-rcm-sep";
       pop.appendChild(sep1);
 
-      const cap2 = document.createElement('div');
-      cap2.className = 't3-ep-caption';
-      cap2.textContent = '默认导出内容（点击即时生效）';
+      const cap2 = document.createElement("div");
+      cap2.className = "t3-ep-caption";
+      cap2.textContent = "默认导出内容（点击即时生效）";
       pop.appendChild(cap2);
 
-      const prefList = document.createElement('div');
-      prefList.className = 't3-ep-list';
+      const prefList = document.createElement("div");
+      prefList.className = "t3-ep-list";
       const prefDefs = [
-        { key: 'includeReasoning', label: '附带模型思考过程（默认折叠）' },
-        { key: 'includeToolSummary', label: '附带工具执行与命令摘要' },
-        { key: 'inlineImagesBase64', label: '图片内嵌 Base64（离线单文件可看）' },
+        { key: "includeReasoning", label: "附带模型思考过程（默认折叠）" },
+        { key: "includeToolSummary", label: "附带工具执行与命令摘要" },
+        { key: "inlineImagesBase64", label: "图片内嵌 Base64（离线单文件可看）" },
       ];
       for (const def of prefDefs) {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 't3-ep-row';
-        row.setAttribute('role', 'checkbox');
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "t3-ep-row";
+        row.setAttribute("role", "checkbox");
         const initialChecked = Boolean(prefs[def.key]);
-        row.setAttribute('aria-checked', initialChecked ? 'true' : 'false');
-        row.setAttribute('data-checked', initialChecked ? '1' : '0');
+        row.setAttribute("aria-checked", initialChecked ? "true" : "false");
+        row.setAttribute("data-checked", initialChecked ? "1" : "0");
         row.innerHTML = `
           <span class="t3-ep-row-left">
-            <span class="t3-ep-check">${svgIcon('check', 10)}</span>
+            <span class="t3-ep-check">${svgIcon("check", 10)}</span>
             <span></span>
           </span>
         `;
-        row.querySelector('.t3-ep-row-left > span:last-child').textContent = def.label;
-        row.addEventListener('click', (ev) => {
+        row.querySelector(".t3-ep-row-left > span:last-child").textContent = def.label;
+        row.addEventListener("click", (ev) => {
           ev.stopPropagation();
-          const cur = row.getAttribute('data-checked') === '1';
+          const cur = row.getAttribute("data-checked") === "1";
           const nextVal = !cur;
-          row.setAttribute('data-checked', nextVal ? '1' : '0');
-          row.setAttribute('aria-checked', nextVal ? 'true' : 'false');
+          row.setAttribute("data-checked", nextVal ? "1" : "0");
+          row.setAttribute("aria-checked", nextVal ? "true" : "false");
           updateExportPrefsFromRail({ [def.key]: nextVal });
         });
         prefList.appendChild(row);
       }
       pop.appendChild(prefList);
 
-      const sep2 = document.createElement('div');
-      sep2.className = 't3-rcm-sep';
+      const sep2 = document.createElement("div");
+      sep2.className = "t3-rcm-sep";
       pop.appendChild(sep2);
 
-      const uiToggleRow = document.createElement('button');
-      uiToggleRow.type = 'button';
-      uiToggleRow.className = 't3-ep-row';
-      uiToggleRow.setAttribute('role', 'switch');
-      uiToggleRow.setAttribute('aria-checked', uiEnabled ? 'true' : 'false');
-      uiToggleRow.setAttribute('data-switch', uiEnabled ? '1' : '0');
+      const uiToggleRow = document.createElement("button");
+      uiToggleRow.type = "button";
+      uiToggleRow.className = "t3-ep-row";
+      uiToggleRow.setAttribute("role", "switch");
+      uiToggleRow.setAttribute("aria-checked", uiEnabled ? "true" : "false");
+      uiToggleRow.setAttribute("data-switch", uiEnabled ? "1" : "0");
       uiToggleRow.innerHTML = `
         <span class="t3-ep-row-left">
-          <span class="t3-ep-row-icon">${svgIcon('panel-top', 14)}</span>
+          <span class="t3-ep-row-icon">${svgIcon("panel-top", 14)}</span>
           <span>在聊天顶栏与会话右键显示导出</span>
         </span>
         <span class="t3-ep-switch" aria-hidden="true"></span>
       `;
-      uiToggleRow.addEventListener('click', (ev) => {
+      uiToggleRow.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        const cur = uiToggleRow.getAttribute('data-switch') === '1';
+        const cur = uiToggleRow.getAttribute("data-switch") === "1";
         const nextVal = !cur;
-        uiToggleRow.setAttribute('data-switch', nextVal ? '1' : '0');
-        uiToggleRow.setAttribute('aria-checked', nextVal ? 'true' : 'false');
+        uiToggleRow.setAttribute("data-switch", nextVal ? "1" : "0");
+        uiToggleRow.setAttribute("aria-checked", nextVal ? "true" : "false");
         setThreadExportUiEnabledFromRail(nextVal);
       });
       pop.appendChild(uiToggleRow);
@@ -3170,14 +3374,14 @@
       closeWorkflowQuickHubFromRail();
       closeRailContextMenu();
       const pop = ensureExportPopover();
-      if (pop.getAttribute('data-open') === '1') {
+      if (pop.getAttribute("data-open") === "1") {
         closeExportPopover();
         return;
       }
       renderExportPopoverContent();
-      pop.style.left = '-9999px';
-      pop.style.top = '-9999px';
-      pop.style.bottom = 'auto';
+      pop.style.left = "-9999px";
+      pop.style.top = "-9999px";
+      pop.style.bottom = "auto";
       lastResizeWidth = window.innerWidth;
       setFloatingOpenState(pop, true);
       syncExportButtonOpenAttr(true);
@@ -3187,15 +3391,19 @@
     // ==================== Turn Usage Helpers ====================
     function aggregateRunUsage(projection, runId) {
       if (!projection || !runId) return null;
-      const baseRunId = runId.includes(':steer:') ? runId.split(':steer:')[0] : runId;
+      const baseRunId = runId.includes(":steer:") ? runId.split(":steer:")[0] : runId;
       const attempts = Array.isArray(projection.attempts) ? projection.attempts : [];
       const attemptIds = new Set(attempts.filter((a) => a.runId === baseRunId).map((a) => a.id));
 
       const turns = Array.isArray(projection.providerTurns) ? projection.providerTurns : [];
       const matched = turns.filter((pt) => {
-        if (!pt?.turnTokenUsage || pt.turnTokenUsage.usageStatus === 'unavailable') return false;
+        if (!pt?.turnTokenUsage || pt.turnTokenUsage.usageStatus === "unavailable") return false;
         if (pt.runAttemptId && attemptIds.has(pt.runAttemptId)) return true;
-        if (typeof pt.runAttemptId === 'string' && pt.runAttemptId.includes(encodeURIComponent(baseRunId))) return true;
+        if (
+          typeof pt.runAttemptId === "string" &&
+          pt.runAttemptId.includes(encodeURIComponent(baseRunId))
+        )
+          return true;
         return false;
       });
 
@@ -3210,18 +3418,18 @@
 
       for (const pt of matched) {
         const u = pt.turnTokenUsage;
-        if (typeof u.inputTokens === 'number') {
+        if (typeof u.inputTokens === "number") {
           inputTokens += u.inputTokens;
           hasIn = true;
         }
-        if (typeof u.cachedInputTokens === 'number') {
+        if (typeof u.cachedInputTokens === "number") {
           cachedInputTokens += u.cachedInputTokens;
         }
-        if (typeof u.outputTokens === 'number') {
+        if (typeof u.outputTokens === "number") {
           outputTokens += u.outputTokens;
           hasOut = true;
         }
-        if (typeof u.reasoningTokens === 'number') {
+        if (typeof u.reasoningTokens === "number") {
           reasoningTokens += u.reasoningTokens;
         }
       }
@@ -3236,7 +3444,7 @@
 
     function buildTurnFoldBadge(projection, rawRunId) {
       if (!projection || !rawRunId) return null;
-      const baseRunId = rawRunId.includes(':steer:') ? rawRunId.split(':steer:')[0] : rawRunId;
+      const baseRunId = rawRunId.includes(":steer:") ? rawRunId.split(":steer:")[0] : rawRunId;
       const runs = Array.isArray(projection.runs) ? projection.runs : [];
       const run = runs.find((r) => r.id === baseRunId) || null;
       const usage = aggregateRunUsage(projection, baseRunId);
@@ -3251,7 +3459,7 @@
             usage.inputTokens > 0 && usage.cachedInputTokens != null
               ? Math.round(Math.min(1, usage.cachedInputTokens / usage.inputTokens) * 100)
               : null;
-          parts.push(`入 ${fmtTok(usage.inputTokens)}${pct !== null ? ` (${pct}%缓存)` : ''}`);
+          parts.push(`入 ${fmtTok(usage.inputTokens)}${pct !== null ? ` (${pct}%缓存)` : ""}`);
         }
         if (usage.outputTokens != null) {
           parts.push(`出 ${fmtTok(usage.outputTokens)}`);
@@ -3261,7 +3469,7 @@
         }
       }
 
-      return parts.length ? { short: parts.join(' · '), run, usage } : null;
+      return parts.length ? { short: parts.join(" · "), run, usage } : null;
     }
 
     function buildWorkingBadge(projection, latestRunId) {
@@ -3269,7 +3477,7 @@
       const runs = Array.isArray(projection.runs) ? projection.runs : [];
       const run =
         (latestRunId && runs.find((r) => r.id === latestRunId)) ||
-        [...runs].reverse().find((r) => r.status === 'running' || r.status === 'starting') ||
+        [...runs].reverse().find((r) => r.status === "running" || r.status === "starting") ||
         runs.at(-1) ||
         null;
 
@@ -3284,27 +3492,30 @@
         null;
 
       const ctx = pThread?.contextUsage;
-      if (ctx && typeof ctx.usedTokens === 'number') {
+      if (ctx && typeof ctx.usedTokens === "number") {
         const pct =
-          typeof ctx.maxTokens === 'number' && ctx.maxTokens > 0
+          typeof ctx.maxTokens === "number" && ctx.maxTokens > 0
             ? ` (${Math.round((ctx.usedTokens / ctx.maxTokens) * 100)}%)`
-            : '';
-        const maxStr = typeof ctx.maxTokens === 'number' && ctx.maxTokens > 0 ? ` / ${fmtTok(ctx.maxTokens)}` : '';
+            : "";
+        const maxStr =
+          typeof ctx.maxTokens === "number" && ctx.maxTokens > 0
+            ? ` / ${fmtTok(ctx.maxTokens)}`
+            : "";
         parts.push(`上下文 ${fmtTok(ctx.usedTokens)}${maxStr}${pct}`);
       }
 
-      return parts.length ? parts.join(' · ') : null;
+      return parts.length ? parts.join(" · ") : null;
     }
 
     // ==================== Styles ====================
     function ensureStyles() {
-      for (const ver of ['v400', 'v401', 'v402', 'v403', 'v404', 'v405', 'v406']) {
-        const oldStyle = document.getElementById('t3m-enhancer-' + ver + '-style');
+      for (const ver of ["v400", "v401", "v402", "v403", "v404", "v405", "v406"]) {
+        const oldStyle = document.getElementById("t3m-enhancer-" + ver + "-style");
         if (oldStyle) oldStyle.remove();
       }
-      if (document.getElementById('t3m-enhancer-v410-style')) return;
-      const style = document.createElement('style');
-      style.id = 't3m-enhancer-v410-style';
+      if (document.getElementById("t3m-enhancer-v410-style")) return;
+      const style = document.createElement("style");
+      style.id = "t3m-enhancer-v410-style";
       style.textContent = `
         :root {
           --t3-rail-width: ${RAIL_WIDTH}px;
@@ -3382,6 +3593,24 @@
           [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-btn {
             width: 52px;
           }
+          [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-tray {
+            width: 52px;
+          }
+          [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-tray .t3-rail-btn {
+            width: 48px;
+          }
+          [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-tray .t3-rail-label {
+            width: 48px;
+            max-width: 48px;
+          }
+          [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-sec-pill {
+            width: 46px;
+            padding: 0 3px;
+            font-size: 9px;
+          }
+          [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-reg-head {
+            width: 48px;
+          }
         }
 
         /* Telegram-style Vertical Project Folder Rail */
@@ -3413,7 +3642,7 @@
         }
 
         .t3-rail-top {
-          padding: ${IS_ELECTRON ? 'calc(var(--workspace-topbar-height, 48px) + 2px)' : '8px'} 4px 1px;
+          padding: ${IS_ELECTRON ? "calc(var(--workspace-topbar-height, 48px) + 2px)" : "8px"} 4px 1px;
           flex-shrink: 0;
           display: flex;
           flex-direction: column;
@@ -3422,45 +3651,271 @@
 
         .t3-rail-favs {
           flex-shrink: 0;
-          max-height: min(32vh, 248px);
-          overflow-y: auto;
-          overflow-x: hidden;
-          padding: 1px 4px 2px;
+          padding: 3px 4px 2px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+
+        .t3-rail-tray[hidden],
+        .t3-rail-sec-pill[hidden],
+        .t3-rail-favs-list[hidden],
+        .t3-rail-reg-head[hidden] {
+          display: none !important;
+        }
+        .t3-rail-tray {
+          position: relative;
+          width: 60px;
+          border-radius: 13px;
+          padding: 3px 0 3px;
           display: flex;
           flex-direction: column;
           align-items: center;
           gap: 2px;
+          flex-shrink: 0;
+          box-sizing: border-box;
+        }
+        .t3-rail-tray[data-collapsed="1"] {
+          padding: 2px 0;
+          gap: 0;
+        }
+
+        /* Favorites circular-badge tray (Scheme B surface + Scheme C collapsible pill) */
+        .t3-rail-tray--fav {
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 3.8%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 11%, transparent);
+        }
+        :root:not(.dark) .t3-rail-tray--fav {
+          background: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 3.5%, rgba(255, 255, 255, 0.58));
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 12%, transparent);
+        }
+
+        .t3-rail-favs-list {
+          width: 100%;
+          max-height: min(30vh, 224px);
+          overflow-y: auto;
+          overflow-x: hidden;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1px;
           scrollbar-width: none;
           overscroll-behavior: contain;
         }
-        .t3-rail-favs::-webkit-scrollbar {
+        .t3-rail-favs-list::-webkit-scrollbar {
+          display: none;
+        }
+        .t3-rail-tray--fav[data-collapsed="1"] .t3-rail-favs-list,
+        .t3-rail-tray--fav[data-collapsed="1"] .t3-rail-tray-footer {
           display: none;
         }
 
+        .t3-rail-tray-footer {
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          padding-top: 1px;
+        }
+
+        /* Pinned projects warm-anchor tray inside scroll area */
+        .t3-rail-tray--pin {
+          margin-top: 1px;
+          margin-bottom: 4px;
+          background: color-mix(in srgb, var(--primary) 6%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 24%, transparent);
+        }
+        :root:not(.dark) .t3-rail-tray--pin {
+          background: color-mix(in srgb, var(--primary) 7%, rgba(255, 255, 255, 0.68));
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent);
+        }
+        .t3-rail-tray--pin:not([data-collapsed="1"])::before {
+          content: "";
+          position: absolute;
+          left: 2px;
+          top: 25px;
+          bottom: 8px;
+          width: 2px;
+          border-radius: 2px;
+          background: color-mix(in srgb, var(--primary) 72%, transparent);
+          pointer-events: none;
+        }
+        .t3-rail-pin-list {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1px;
+        }
+        .t3-rail-tray--pin[data-collapsed="1"] .t3-rail-pin-list {
+          display: none;
+        }
+
+        /* Collapsible section pill header */
+        .t3-rail-sec-pill {
+          position: relative;
+          width: 54px;
+          height: 19px;
+          padding: 0 4px;
+          border-radius: 7px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: var(--sidebar-muted-foreground, var(--muted-foreground));
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 2px;
+          font-size: 9.5px;
+          font-weight: 650;
+          letter-spacing: -0.01em;
+          cursor: pointer;
+          outline: none;
+          box-sizing: border-box;
+          flex-shrink: 0;
+          -webkit-app-region: no-drag;
+          transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 90ms ease;
+        }
+        .t3-rail-sec-pill:active {
+          transform: scale(0.96);
+        }
+        .t3-rail-sec-pill:focus-visible {
+          box-shadow: 0 0 0 2px var(--focus, var(--primary));
+        }
+        .t3-rail-sec-pill--fav {
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 5.5%, transparent);
+          border-color: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 11%, transparent);
+          color: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 84%, transparent);
+        }
+        .t3-rail-sec-pill--fav:hover {
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 10%, transparent);
+          color: var(--sidebar-foreground, var(--foreground));
+        }
+        :root:not(.dark) .t3-rail-sec-pill--fav {
+          background: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 6%, rgba(255, 255, 255, 0.72));
+          border-color: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 13%, transparent);
+          color: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 84%, transparent);
+        }
+        .t3-rail-sec-pill--pin {
+          background: color-mix(in srgb, var(--primary) 13%, transparent);
+          border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+          color: color-mix(in srgb, var(--primary) 92%, var(--sidebar-foreground, var(--foreground)) 8%);
+        }
+        .t3-rail-sec-pill--pin:hover {
+          background: color-mix(in srgb, var(--primary) 20%, transparent);
+        }
+        :root:not(.dark) .t3-rail-sec-pill--pin {
+          background: color-mix(in srgb, var(--primary) 14%, rgba(255, 255, 255, 0.72));
+          border-color: color-mix(in srgb, var(--primary) 34%, transparent);
+          color: color-mix(in srgb, var(--primary) 76%, #0f172a 24%);
+        }
+        .t3-rail-sec-pill[data-collapsed="1"][data-has-active="1"]::after {
+          content: "";
+          position: absolute;
+          left: -2px;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 3px;
+          height: 11px;
+          border-radius: 0 3px 3px 0;
+          background: var(--primary);
+        }
+        .t3-rail-sec-pill-left {
+          display: inline-flex;
+          align-items: center;
+          gap: 1.5px;
+          min-width: 0;
+          pointer-events: none;
+        }
+        .t3-rail-sec-chev {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 10px;
+          height: 10px;
+          flex-shrink: 0;
+          transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .t3-rail-sec-pill[data-collapsed="1"] .t3-rail-sec-chev {
+          transform: rotate(-90deg);
+        }
+        .t3-rail-sec-cnt {
+          font-variant-numeric: tabular-nums;
+          font-size: 9px;
+          opacity: 0.86;
+          flex-shrink: 0;
+          pointer-events: none;
+        }
+
+        /* Subtle regular-projects zone header + bare-rail list */
+        .t3-rail-reg-head {
+          width: 56px;
+          height: 16px;
+          margin: 2px 0 1px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
+          font-size: 9.5px;
+          font-weight: 600;
+          color: var(--sidebar-muted-foreground, var(--muted-foreground));
+          opacity: 0.85;
+          flex-shrink: 0;
+          user-select: none;
+        }
+        .t3-rail-reg-head::before,
+        .t3-rail-reg-head::after {
+          content: "";
+          flex: 1;
+          height: 1px;
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 15%, transparent);
+        }
+        .t3-rail-reg-list {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 2px;
+        }
+
+        .t3-rail-tray .t3-rail-btn {
+          width: 56px;
+        }
+        .t3-rail-tray .t3-rail-btn[aria-selected="true"]::before {
+          left: -2px;
+        }
+        .t3-rail-tray .t3-rail-label {
+          width: 54px;
+          max-width: 54px;
+        }
         .t3-rail-btn.t3-rail-btn--fav {
-          min-height: 48px;
-          padding: 5px 2px 4px;
+          min-height: 46px;
+          padding: 4px 1px 3px;
         }
         .t3-rail-btn.t3-rail-btn--fav .t3-rail-icon-wrap {
           width: 25px;
           height: 25px;
-          border-radius: 7.5px;
+          border-radius: 999px;
         }
         .t3-rail-btn.t3-rail-btn--fav[data-fav-linked-active="1"]:not([aria-selected="true"]) {
-          background: color-mix(in srgb, var(--item-color, var(--primary)) 8%, transparent);
+          background: color-mix(in srgb, var(--item-color, var(--primary)) 9%, transparent);
           color: var(--sidebar-foreground, var(--foreground));
         }
+        .t3-rail-tray--pin .t3-rail-btn {
+          min-height: 50px;
+          padding: 4px 1px 4px;
+        }
         .t3-rail-btn.t3-rail-btn--fav-plus {
-          min-height: 22px;
-          height: 22px;
-          width: 44px;
+          min-height: 18px;
+          height: 18px;
+          width: 42px;
           padding: 0;
-          border-radius: 7px;
+          border-radius: 999px;
           justify-content: center;
-          opacity: 0.52;
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 4.5%, transparent);
+          opacity: 0.72;
         }
         .t3-rail-btn.t3-rail-btn--fav-plus:hover {
           opacity: 1;
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 11%, transparent);
         }
         .t3-rail-btn.t3-rail-btn--fav-plus .t3-rail-label {
           display: none;
@@ -4782,39 +5237,39 @@
     }
 
     let latestSidebarCtx = null;
-    let lastRailSignature = '';
-    let lastRawRailInputSig = '';
+    let lastRailSignature = "";
+    let lastRawRailInputSig = "";
     let lastVisitedMapObjRef = null;
-    let lastVisitedMapObjSig = '';
-    let lastResizeWidth = typeof window !== 'undefined' ? window.innerWidth : 0;
+    let lastVisitedMapObjSig = "";
+    let lastResizeWidth = typeof window !== "undefined" ? window.innerWidth : 0;
     let activeRailDrag = null;
     let pendingRailRenderAfterDrag = false;
     let suppressRailClickUntil = 0;
     let activeTooltipBtn = null;
 
     function invalidateRailSignatures() {
-      lastRailSignature = '';
-      lastRawRailInputSig = '';
+      lastRailSignature = "";
+      lastRawRailInputSig = "";
     }
 
     function ensureDragOverlays() {
-      let line = document.getElementById('t3-rail-drop-line');
+      let line = document.getElementById("t3-rail-drop-line");
       if (!line) {
-        line = document.createElement('div');
-        line.id = 't3-rail-drop-line';
-        line.setAttribute('data-quota-ui-managed', 'true');
+        line = document.createElement("div");
+        line.id = "t3-rail-drop-line";
+        line.setAttribute("data-quota-ui-managed", "true");
         document.body.appendChild(line);
       }
       return line;
     }
 
     function cleanupRailDragVisuals() {
-      const ghost = document.getElementById('t3-rail-drag-ghost');
+      const ghost = document.getElementById("t3-rail-drag-ghost");
       if (ghost) ghost.remove();
-      const line = document.getElementById('t3-rail-drop-line');
-      if (line) line.setAttribute('data-visible', '0');
+      const line = document.getElementById("t3-rail-drop-line");
+      if (line) line.setAttribute("data-visible", "0");
       document.querySelectorAll('.t3-rail-btn[data-dragging="1"]').forEach((el) => {
-        el.removeAttribute('data-dragging');
+        el.removeAttribute("data-dragging");
       });
       if (activeRailDrag?.scrollRaf) {
         cancelAnimationFrame(activeRailDrag.scrollRaf);
@@ -4823,21 +5278,24 @@
     }
 
     function computeRailDropTarget(drag, rawClientY) {
-      const rail = document.getElementById('t3-project-rail');
+      const rail = document.getElementById("t3-project-rail");
       if (!rail) return null;
       const railRect = rail.getBoundingClientRect();
       const dragHeight = Number(drag.height) > 0 ? Number(drag.height) : 54;
       const dragOffsetY = Number.isFinite(drag.offsetY) ? drag.offsetY : dragHeight / 2;
       const probeY = rawClientY - dragOffsetY + dragHeight / 2;
 
-      if (drag.kind === 'favorite') {
-        const favBox = rail.querySelector('.t3-rail-favs');
+      if (drag.kind === "favorite") {
+        const favBox = rail.querySelector(".t3-rail-favs");
         if (!favBox) return null;
-        const favRect = favBox.getBoundingClientRect();
-        const favBtns = [...favBox.querySelectorAll('button.t3-rail-btn[data-rail-kind="favorite"]')];
+        const favList = favBox.querySelector(".t3-rail-favs-list") || favBox;
+        const favRect = favList.getBoundingClientRect();
+        const favBtns = [
+          ...favList.querySelectorAll('button.t3-rail-btn[data-rail-kind="favorite"]'),
+        ];
         if (favBtns.length <= 1) return null;
-        const origIdx = favBtns.findIndex((b) => b.getAttribute('data-fav-id') === drag.favId);
-        const otherBtns = favBtns.filter((b) => b.getAttribute('data-fav-id') !== drag.favId);
+        const origIdx = favBtns.findIndex((b) => b.getAttribute("data-fav-id") === drag.favId);
+        const otherBtns = favBtns.filter((b) => b.getAttribute("data-fav-id") !== drag.favId);
         let insertIndex = otherBtns.length;
         for (let i = 0; i < otherBtns.length; i++) {
           const r = otherBtns[i].getBoundingClientRect();
@@ -4859,7 +5317,7 @@
         }
         indicatorY = Math.max(favRect.top + 2, Math.min(favRect.bottom - 2, indicatorY));
         return {
-          kind: 'favorite',
+          kind: "favorite",
           insertIndex,
           isNoOp,
           indicatorLeft: railRect.left + 10,
@@ -4868,31 +5326,45 @@
         };
       }
 
-      if (drag.kind === 'project') {
-        const scrollBox = rail.querySelector('.t3-rail-scroll');
+      if (drag.kind === "project") {
+        const scrollBox = rail.querySelector(".t3-rail-scroll");
         if (!scrollBox) return null;
         const scRect = scrollBox.getBoundingClientRect();
-        const divider = scrollBox.querySelector('.t3-rail-divider');
+        const pinTray = scrollBox.querySelector(".t3-rail-tray--pin");
+        const hasPinBoundary = Boolean(pinTray && !pinTray.hidden);
+        const pinCollapsed = hasPinBoundary && pinTray.getAttribute("data-collapsed") === "1";
         const allBtns = [
           ...scrollBox.querySelectorAll('button.t3-rail-btn[data-rail-kind="project"]'),
         ];
         if (!allBtns.length) return null;
 
         let targetPinned = Boolean(drag.pinned);
-        if (divider && drag.canPin !== false) {
-          const divRect = divider.getBoundingClientRect();
+        const pinRect = hasPinBoundary ? pinTray.getBoundingClientRect() : null;
+        if (pinRect && drag.canPin !== false) {
           const clampedProbeY = Math.max(scRect.top + 1, Math.min(scRect.bottom - 1, probeY));
-          targetPinned = clampedProbeY < divRect.top + divRect.height / 2;
+          targetPinned = clampedProbeY < pinRect.bottom + 3;
         }
 
-        const sameTierBtns = divider
-          ? allBtns.filter((b) => (b.getAttribute('data-rail-pinned') === '1') === targetPinned)
+        if (targetPinned && pinCollapsed && pinRect) {
+          return {
+            kind: "project",
+            targetPinned: true,
+            insertIndex: 0,
+            isNoOp: Boolean(drag.pinned),
+            indicatorLeft: railRect.left + 8,
+            indicatorWidth: railRect.width - 16,
+            indicatorY: Math.max(scRect.top + 2, Math.min(scRect.bottom - 2, pinRect.bottom + 1)),
+          };
+        }
+
+        const sameTierBtns = hasPinBoundary
+          ? allBtns.filter((b) => (b.getAttribute("data-rail-pinned") === "1") === targetPinned)
           : allBtns;
         const origIdxInTier = sameTierBtns.findIndex(
-          (b) => b.getAttribute('data-rail-value') === drag.value
+          (b) => b.getAttribute("data-rail-value") === drag.value,
         );
         const otherBtns = sameTierBtns.filter(
-          (b) => b.getAttribute('data-rail-value') !== drag.value
+          (b) => b.getAttribute("data-rail-value") !== drag.value,
         );
 
         let insertIndex = otherBtns.length;
@@ -4911,9 +5383,8 @@
 
         let indicatorY = scRect.top + 4;
         if (otherBtns.length === 0) {
-          if (divider) {
-            const divRect = divider.getBoundingClientRect();
-            indicatorY = targetPinned ? divRect.top - 3 : divRect.bottom + 3;
+          if (pinRect) {
+            indicatorY = targetPinned ? pinRect.bottom - 3 : pinRect.bottom + 6;
           }
         } else if (insertIndex <= 0) {
           indicatorY = otherBtns[0].getBoundingClientRect().top - 2;
@@ -4928,7 +5399,7 @@
         indicatorY = Math.max(scRect.top + 2, Math.min(scRect.bottom - 2, indicatorY));
 
         return {
-          kind: 'project',
+          kind: "project",
           targetPinned,
           insertIndex,
           isNoOp,
@@ -4938,9 +5409,9 @@
         };
       }
 
-      if (drag.kind === 'utility') {
-        const topBox = rail.querySelector('.t3-rail-top');
-        const bottomBox = rail.querySelector('.t3-rail-bottom');
+      if (drag.kind === "utility") {
+        const topBox = rail.querySelector(".t3-rail-top");
+        const bottomBox = rail.querySelector(".t3-rail-bottom");
         const topRect = topBox?.getBoundingClientRect();
         const bottomRect = bottomBox?.getBoundingClientRect();
 
@@ -4963,10 +5434,10 @@
           ? [...zoneEl.querySelectorAll('button.t3-rail-btn[data-rail-kind="utility"]')]
           : [];
         const origIdxInZone = sameZoneBtns.findIndex(
-          (b) => b.getAttribute('data-rail-value') === drag.value
+          (b) => b.getAttribute("data-rail-value") === drag.value,
         );
         const otherBtns = sameZoneBtns.filter(
-          (b) => b.getAttribute('data-rail-value') !== drag.value
+          (b) => b.getAttribute("data-rail-value") !== drag.value,
         );
 
         let insertIndex = otherBtns.length;
@@ -5001,7 +5472,7 @@
         }
 
         return {
-          kind: 'utility',
+          kind: "utility",
           targetTop,
           insertIndex,
           isNoOp,
@@ -5023,7 +5494,7 @@
         return;
       }
 
-      if (drag.kind === 'favorite' && dropTarget.kind === 'favorite') {
+      if (drag.kind === "favorite" && dropTarget.kind === "favorite") {
         const curFavs = [...loadRailFavorites()];
         const moving = curFavs.find((f) => f.id === drag.favId);
         if (!moving) return;
@@ -5032,7 +5503,7 @@
         others.splice(clamped, 0, moving);
         pendingRailRenderAfterDrag = false;
         const bridge = getFavBridge();
-        if (bridge && typeof bridge.reorderFolders === 'function') {
+        if (bridge && typeof bridge.reorderFolders === "function") {
           bridge.reorderFolders(others.map((f) => f.id));
         } else {
           saveRailFavorites(others);
@@ -5040,7 +5511,7 @@
         return;
       }
 
-      if (drag.kind === 'project' && dropTarget.kind === 'project') {
+      if (drag.kind === "project" && dropTarget.kind === "project") {
         const nextPinned = Boolean(dropTarget.targetPinned);
         if (nextPinned !== Boolean(drag.pinned)) {
           if (!setOptimisticProjectPinned(drag.value, nextPinned)) {
@@ -5054,30 +5525,39 @@
 
         const live = readCurrentRailTierValues();
         const pinnedValues = (live ? live.pinned : drag.pinnedTierValues || []).filter(
-          (v) => v !== drag.value
+          (v) => v !== drag.value,
         );
         const unpinnedValues = (live ? live.unpinned : drag.unpinnedTierValues || []).filter(
-          (v) => v !== drag.value
+          (v) => v !== drag.value,
         );
         const targetArr = nextPinned ? pinnedValues : unpinnedValues;
         const clampedIdx = Math.max(0, Math.min(targetArr.length, dropTarget.insertIndex));
         targetArr.splice(clampedIdx, 0, drag.value);
 
+        if (nextPinned) {
+          const curCollapse = loadRailCollapseState();
+          if (curCollapse.pinned) {
+            saveRailCollapseState({ ...curCollapse, pinned: false });
+          }
+        }
         persistCanonicalProjectOrder(pinnedValues, unpinnedValues);
         pendingRailRenderAfterDrag = false;
         invalidateRailSignatures();
         renderProjectRail();
 
-        const scrollBox = document.querySelector('#t3-project-rail .t3-rail-scroll');
+        const scrollBox = document.querySelector("#t3-project-rail .t3-rail-scroll");
         if (scrollBox) {
           const landedBtn = [
             ...scrollBox.querySelectorAll('button.t3-rail-btn[data-rail-kind="project"]'),
-          ].find((b) => b.getAttribute('data-rail-value') === drag.value);
+          ].find((b) => b.getAttribute("data-rail-value") === drag.value);
           if (landedBtn) {
             const bRect = landedBtn.getBoundingClientRect();
             const sRect = scrollBox.getBoundingClientRect();
             if (bRect.top < sRect.top + 2) {
-              scrollBox.scrollTop = Math.max(0, scrollBox.scrollTop - Math.ceil(sRect.top + 4 - bRect.top));
+              scrollBox.scrollTop = Math.max(
+                0,
+                scrollBox.scrollTop - Math.ceil(sRect.top + 4 - bRect.top),
+              );
             } else if (bRect.bottom > sRect.bottom - 2) {
               scrollBox.scrollTop += Math.ceil(bRect.bottom - (sRect.bottom - 4));
             }
@@ -5086,7 +5566,7 @@
         return;
       }
 
-      if (drag.kind === 'utility' && dropTarget.kind === 'utility') {
+      if (drag.kind === "utility" && dropTarget.kind === "utility") {
         const curTopSet = loadUtilityTopSet();
         const curOrder = loadUtilityOrder();
         const topVals = curOrder.filter((v) => curTopSet.has(v) && v !== drag.value);
@@ -5108,7 +5588,7 @@
 
     function updateRailDragOverlay(drag) {
       if (!drag || !drag.started) return null;
-      const ghost = document.getElementById('t3-rail-drag-ghost');
+      const ghost = document.getElementById("t3-rail-drag-ghost");
       if (ghost) {
         ghost.style.top = `${Math.round(drag.lastY - drag.offsetY)}px`;
       }
@@ -5119,9 +5599,9 @@
         line.style.left = `${Math.round(target.indicatorLeft)}px`;
         line.style.width = `${Math.round(target.indicatorWidth)}px`;
         line.style.top = `${Math.round(target.indicatorY)}px`;
-        line.setAttribute('data-visible', '1');
+        line.setAttribute("data-visible", "1");
       } else {
-        line.setAttribute('data-visible', '0');
+        line.setAttribute("data-visible", "0");
       }
       return target;
     }
@@ -5130,12 +5610,12 @@
       if (btn.__t3DragBound) return;
       btn.__t3DragBound = true;
 
-      btn.addEventListener('pointerdown', (e) => {
+      btn.addEventListener("pointerdown", (e) => {
         const dragMeta = btn.__t3Cfg?.dragMeta;
         if (
           !dragMeta ||
           isBlockingModalOpen() ||
-          e.pointerType === 'touch' ||
+          e.pointerType === "touch" ||
           e.button !== 0 ||
           e.ctrlKey ||
           e.metaKey ||
@@ -5163,8 +5643,8 @@
 
         const tickAutoScroll = () => {
           if (!activeRailDrag || activeRailDrag !== drag || !drag.started) return;
-          if (drag.kind === 'project') {
-            const scrollBox = document.querySelector('#t3-project-rail .t3-rail-scroll');
+          if (drag.kind === "project") {
+            const scrollBox = document.querySelector("#t3-project-rail .t3-rail-scroll");
             if (scrollBox) {
               const sr = scrollBox.getBoundingClientRect();
               const edge = 28;
@@ -5172,7 +5652,7 @@
               if (drag.lastY < sr.top + edge && scrollBox.scrollTop > 0) {
                 scrollBox.scrollTop = Math.max(
                   0,
-                  scrollBox.scrollTop - Math.ceil(((sr.top + edge - drag.lastY) / edge) * 7)
+                  scrollBox.scrollTop - Math.ceil(((sr.top + edge - drag.lastY) / edge) * 7),
                 );
               } else if (
                 drag.lastY > sr.bottom - edge &&
@@ -5180,7 +5660,7 @@
               ) {
                 scrollBox.scrollTop = Math.min(
                   scrollBox.scrollHeight - scrollBox.clientHeight,
-                  scrollBox.scrollTop + Math.ceil(((drag.lastY - (sr.bottom - edge)) / edge) * 7)
+                  scrollBox.scrollTop + Math.ceil(((drag.lastY - (sr.bottom - edge)) / edge) * 7),
                 );
               }
               if (scrollBox.scrollTop !== prevTop) {
@@ -5208,15 +5688,15 @@
             closeNotifPopover();
             closeExportPopover();
             closeWorkflowQuickHubFromRail();
-            btn.setAttribute('data-dragging', '1');
+            btn.setAttribute("data-dragging", "1");
             try {
               btn.setPointerCapture(ev.pointerId);
             } catch {}
 
             const ghost = btn.cloneNode(true);
-            ghost.id = 't3-rail-drag-ghost';
-            ghost.setAttribute('data-quota-ui-managed', 'true');
-            ghost.removeAttribute('data-dragging');
+            ghost.id = "t3-rail-drag-ghost";
+            ghost.setAttribute("data-quota-ui-managed", "true");
+            ghost.removeAttribute("data-dragging");
             ghost.style.left = `${Math.round(drag.railLeft)}px`;
             ghost.style.top = `${Math.round(ev.clientY - drag.offsetY)}px`;
             document.body.appendChild(ghost);
@@ -5228,11 +5708,11 @@
         };
 
         const detachListeners = () => {
-          window.removeEventListener('pointermove', onMove, true);
-          window.removeEventListener('pointerup', onEnd, true);
-          window.removeEventListener('pointercancel', onEnd, true);
-          window.removeEventListener('scroll', onScrollWhileDragging, true);
-          window.removeEventListener('blur', onWindowBlur);
+          window.removeEventListener("pointermove", onMove, true);
+          window.removeEventListener("pointerup", onEnd, true);
+          window.removeEventListener("pointercancel", onEnd, true);
+          window.removeEventListener("scroll", onScrollWhileDragging, true);
+          window.removeEventListener("blur", onWindowBlur);
         };
 
         const cancelDrag = (reRender = false) => {
@@ -5271,14 +5751,12 @@
 
           const wasStarted = drag.started;
           const finalTarget =
-            wasStarted && ev.type === 'pointerup'
-              ? computeRailDropTarget(drag, drag.lastY)
-              : null;
+            wasStarted && ev.type === "pointerup" ? computeRailDropTarget(drag, drag.lastY) : null;
           cleanupRailDragVisuals();
 
           if (wasStarted) {
             suppressRailClickUntil = Date.now() + 240;
-            if (ev.type === 'pointerup' && finalTarget) {
+            if (ev.type === "pointerup" && finalTarget) {
               commitRailDrop(drag, finalTarget);
             } else {
               pendingRailRenderAfterDrag = false;
@@ -5291,21 +5769,21 @@
           }
         };
 
-        window.addEventListener('pointermove', onMove, true);
-        window.addEventListener('pointerup', onEnd, true);
-        window.addEventListener('pointercancel', onEnd, true);
-        window.addEventListener('scroll', onScrollWhileDragging, true);
-        window.addEventListener('blur', onWindowBlur);
+        window.addEventListener("pointermove", onMove, true);
+        window.addEventListener("pointerup", onEnd, true);
+        window.addEventListener("pointercancel", onEnd, true);
+        window.addEventListener("scroll", onScrollWhileDragging, true);
+        window.addEventListener("blur", onWindowBlur);
       });
     }
 
     function ensureTooltipEl() {
-      let tip = document.getElementById('t3-rail-tooltip');
+      let tip = document.getElementById("t3-rail-tooltip");
       if (!tip) {
-        tip = document.createElement('div');
-        tip.id = 't3-rail-tooltip';
-        tip.setAttribute('data-quota-ui-managed', 'true');
-        tip.setAttribute('role', 'tooltip');
+        tip = document.createElement("div");
+        tip.id = "t3-rail-tooltip";
+        tip.setAttribute("data-quota-ui-managed", "true");
+        tip.setAttribute("role", "tooltip");
         document.body.appendChild(tip);
       }
       return tip;
@@ -5316,26 +5794,26 @@
         hideRailTooltip();
         return;
       }
-      const title = btn.getAttribute('data-tip-title');
+      const title = btn.getAttribute("data-tip-title");
       if (!title) return;
       activeTooltipBtn = btn;
-      const sub = btn.getAttribute('data-tip-sub') || '';
+      const sub = btn.getAttribute("data-tip-sub") || "";
       const tip = ensureTooltipEl();
-      let mainSpan = tip.querySelector(':scope > .t3-rail-tip-main');
+      let mainSpan = tip.querySelector(":scope > .t3-rail-tip-main");
       if (!mainSpan) {
-        tip.innerHTML = '';
-        mainSpan = document.createElement('span');
-        mainSpan.className = 't3-rail-tip-main';
+        tip.innerHTML = "";
+        mainSpan = document.createElement("span");
+        mainSpan.className = "t3-rail-tip-main";
         tip.appendChild(mainSpan);
       }
       if (mainSpan.textContent !== title) {
         mainSpan.textContent = title;
       }
-      let subSpan = tip.querySelector(':scope > .t3-rail-tip-sub');
+      let subSpan = tip.querySelector(":scope > .t3-rail-tip-sub");
       if (sub) {
         if (!subSpan) {
-          subSpan = document.createElement('span');
-          subSpan.className = 't3-rail-tip-sub';
+          subSpan = document.createElement("span");
+          subSpan.className = "t3-rail-tip-sub";
           tip.appendChild(subSpan);
         }
         if (subSpan.textContent !== sub) {
@@ -5349,16 +5827,16 @@
       const nextTop = `${Math.round(rect.top + rect.height / 2 - 14)}px`;
       if (tip.style.left !== nextLeft) tip.style.left = nextLeft;
       if (tip.style.top !== nextTop) tip.style.top = nextTop;
-      if (tip.getAttribute('data-visible') !== '1') {
-        tip.setAttribute('data-visible', '1');
+      if (tip.getAttribute("data-visible") !== "1") {
+        tip.setAttribute("data-visible", "1");
       }
     }
 
     function hideRailTooltip() {
       activeTooltipBtn = null;
-      const tip = document.getElementById('t3-rail-tooltip');
-      if (tip && tip.getAttribute('data-visible') !== '0') {
-        tip.setAttribute('data-visible', '0');
+      const tip = document.getElementById("t3-rail-tooltip");
+      if (tip && tip.getAttribute("data-visible") !== "0") {
+        tip.setAttribute("data-visible", "0");
       }
     }
 
@@ -5366,7 +5844,7 @@
       const shiftKey = Boolean(mouseEvent?.shiftKey);
       const revealInRail = Boolean(options?.revealInRail);
       const bridge = window.__t3mProjectRailBridge;
-      if (bridge && typeof bridge.selectProjectScope === 'function') {
+      if (bridge && typeof bridge.selectProjectScope === "function") {
         const handled = bridge.selectProjectScope(targetValue, shiftKey, { revealInRail });
         if (handled) {
           renderProjectRail();
@@ -5375,7 +5853,7 @@
       }
 
       const ctx = findSidebarState() || latestSidebarCtx;
-      if (!ctx?.cbProps || typeof ctx.cbProps.onValueChange !== 'function') return;
+      if (!ctx?.cbProps || typeof ctx.cbProps.onValueChange !== "function") return;
       const { cbProps } = ctx;
       const items = Array.isArray(cbProps.items) ? cbProps.items : [];
       const item = items.find((it) => it && it.value === targetValue);
@@ -5386,14 +5864,14 @@
       const leaveNonChat = () => {
         if (
           router &&
-          (curPath === '/workflows' ||
-            curPath === '/pull-requests' ||
-            curPath === '/issues' ||
-            curPath === '/usage' ||
-            curPath.startsWith('/settings') ||
-            curPath.startsWith('/projects/'))
+          (curPath === "/workflows" ||
+            curPath === "/pull-requests" ||
+            curPath === "/issues" ||
+            curPath === "/usage" ||
+            curPath.startsWith("/settings") ||
+            curPath.startsWith("/projects/"))
         ) {
-          void router.navigate({ to: '/' });
+          void router.navigate({ to: "/" });
         }
       };
 
@@ -5401,8 +5879,8 @@
       const isSingleSelected =
         !Array.isArray(currentVal) &&
         currentVal?.value === targetValue &&
-        targetValue !== 'all' &&
-        targetValue !== 'add-project' &&
+        targetValue !== "all" &&
+        targetValue !== "add-project" &&
         !shiftKey;
 
       if (isSingleSelected) {
@@ -5412,13 +5890,11 @@
       }
 
       const syntheticEvent =
-        mouseEvent instanceof MouseEvent
-          ? mouseEvent
-          : new MouseEvent('click', { shiftKey });
+        mouseEvent instanceof MouseEvent ? mouseEvent : new MouseEvent("click", { shiftKey });
 
       cbProps.onValueChange(item, {
         event: syntheticEvent,
-        reason: 'item-press',
+        reason: "item-press",
         cancel: () => {},
         allowPropagation: () => {},
       });
@@ -5427,7 +5903,7 @@
     }
 
     function syncElementAttr(el, name, val) {
-      if (val == null || val === '') {
+      if (val == null || val === "") {
         if (el.hasAttribute(name)) el.removeAttribute(name);
       } else {
         const str = String(val);
@@ -5437,86 +5913,98 @@
 
     function buildIconGraphicNode(cfg) {
       if (cfg.iconSvg) {
-        const tpl = document.createElement('template');
+        const tpl = document.createElement("template");
         tpl.innerHTML = cfg.iconSvg.trim();
         const svgEl = tpl.content.firstElementChild;
         if (svgEl) return svgEl;
       }
-      const mono = document.createElement('span');
-      mono.className = 't3-rail-monogram';
-      mono.setAttribute('aria-hidden', 'true');
-      mono.textContent = cfg.monogram || 'P';
+      const mono = document.createElement("span");
+      mono.className = "t3-rail-monogram";
+      mono.setAttribute("aria-hidden", "true");
+      mono.textContent = cfg.monogram || "P";
       return mono;
     }
 
     function updateRailButton(btn, cfg) {
       btn.__t3Cfg = cfg;
-      const nextClassName = `t3-rail-btn${cfg.compact ? ' t3-rail-btn--compact' : ''}${cfg.utility ? ' t3-rail-btn--utility' : ''}${cfg.extraClass ? ` ${cfg.extraClass}` : ''}`;
+      const nextClassName = `t3-rail-btn${cfg.compact ? " t3-rail-btn--compact" : ""}${cfg.utility ? " t3-rail-btn--utility" : ""}${cfg.extraClass ? ` ${cfg.extraClass}` : ""}`;
       if (btn.className !== nextClassName) {
         btn.className = nextClassName;
       }
 
-      syncElementAttr(btn, 'role', cfg.role || null);
-      syncElementAttr(btn, 'aria-selected', cfg.selected != null ? (cfg.selected ? 'true' : 'false') : null);
-      syncElementAttr(btn, 'aria-pressed', cfg.pressed != null ? (cfg.pressed ? 'true' : 'false') : null);
-      syncElementAttr(btn, 'data-notif-active', cfg.notifActive ? '1' : null);
-      syncElementAttr(btn, 'data-export-on', cfg.exportState != null ? (cfg.exportState ? '1' : '0') : null);
-      syncElementAttr(btn, 'data-popover-open', cfg.popoverOpen ? '1' : null);
-      syncElementAttr(btn, 'data-fav-id', cfg.favId || null);
-      syncElementAttr(btn, 'data-fav-linked-active', cfg.favLinkedActive ? '1' : null);
-      syncElementAttr(btn, 'aria-label', cfg.ariaLabel || cfg.label);
-      syncElementAttr(btn, 'data-rail-value', cfg.value);
+      syncElementAttr(btn, "role", cfg.role || null);
+      syncElementAttr(
+        btn,
+        "aria-selected",
+        cfg.selected != null ? (cfg.selected ? "true" : "false") : null,
+      );
+      syncElementAttr(
+        btn,
+        "aria-pressed",
+        cfg.pressed != null ? (cfg.pressed ? "true" : "false") : null,
+      );
+      syncElementAttr(btn, "data-notif-active", cfg.notifActive ? "1" : null);
+      syncElementAttr(
+        btn,
+        "data-export-on",
+        cfg.exportState != null ? (cfg.exportState ? "1" : "0") : null,
+      );
+      syncElementAttr(btn, "data-popover-open", cfg.popoverOpen ? "1" : null);
+      syncElementAttr(btn, "data-fav-id", cfg.favId || null);
+      syncElementAttr(btn, "data-fav-linked-active", cfg.favLinkedActive ? "1" : null);
+      syncElementAttr(btn, "aria-label", cfg.ariaLabel || cfg.label);
+      syncElementAttr(btn, "data-rail-value", cfg.value);
 
-      const prevTipTitle = btn.getAttribute('data-tip-title') || '';
-      const prevTipSub = btn.getAttribute('data-tip-sub') || '';
-      const nextTipTitle = cfg.tipTitle || cfg.label || '';
-      const nextTipSub = cfg.tipSub || '';
-      syncElementAttr(btn, 'data-tip-title', nextTipTitle);
-      syncElementAttr(btn, 'data-tip-sub', nextTipSub || null);
+      const prevTipTitle = btn.getAttribute("data-tip-title") || "";
+      const prevTipSub = btn.getAttribute("data-tip-sub") || "";
+      const nextTipTitle = cfg.tipTitle || cfg.label || "";
+      const nextTipSub = cfg.tipSub || "";
+      syncElementAttr(btn, "data-tip-title", nextTipTitle);
+      syncElementAttr(btn, "data-tip-sub", nextTipSub || null);
 
-      const nextColor = cfg.colorHex || '';
+      const nextColor = cfg.colorHex || "";
       if (btn.__t3ColorHex !== nextColor) {
         btn.__t3ColorHex = nextColor;
-        if (nextColor) btn.style.setProperty('--item-color', nextColor);
-        else btn.style.removeProperty('--item-color');
+        if (nextColor) btn.style.setProperty("--item-color", nextColor);
+        else btn.style.removeProperty("--item-color");
       }
 
       if (cfg.dragMeta) {
-        syncElementAttr(btn, 'data-rail-kind', cfg.dragMeta.kind);
+        syncElementAttr(btn, "data-rail-kind", cfg.dragMeta.kind);
         syncElementAttr(
           btn,
-          'data-rail-pinned',
-          cfg.dragMeta.kind === 'project' ? (cfg.dragMeta.pinned ? '1' : '0') : null
+          "data-rail-pinned",
+          cfg.dragMeta.kind === "project" ? (cfg.dragMeta.pinned ? "1" : "0") : null,
         );
         attachRailDragBehavior(btn);
       } else {
-        syncElementAttr(btn, 'data-rail-kind', null);
-        syncElementAttr(btn, 'data-rail-pinned', null);
+        syncElementAttr(btn, "data-rail-kind", null);
+        syncElementAttr(btn, "data-rail-pinned", null);
       }
 
-      const iconWrap = btn.__t3IconWrap || btn.querySelector(':scope > .t3-rail-icon-wrap');
+      const iconWrap = btn.__t3IconWrap || btn.querySelector(":scope > .t3-rail-icon-wrap");
       if (iconWrap) {
         const nextIconKey =
-          cfg.iconKey || (cfg.iconSvg ? `svg:${cfg.iconSvg}` : `mono:${cfg.monogram || 'P'}`);
+          cfg.iconKey || (cfg.iconSvg ? `svg:${cfg.iconSvg}` : `mono:${cfg.monogram || "P"}`);
         if (iconWrap.dataset.iconKey !== nextIconKey) {
           const nextGraphic = buildIconGraphicNode(cfg);
-          const curGraphic = iconWrap.querySelector(':scope > svg, :scope > .t3-rail-monogram');
+          const curGraphic = iconWrap.querySelector(":scope > svg, :scope > .t3-rail-monogram");
           if (curGraphic) curGraphic.replaceWith(nextGraphic);
           else iconWrap.prepend(nextGraphic);
           iconWrap.dataset.iconKey = nextIconKey;
         }
 
-        const curDot = iconWrap.querySelector(':scope > .t3-rail-switch-dot');
-        const curBadge = iconWrap.querySelector(':scope > .t3-rail-badge');
+        const curDot = iconWrap.querySelector(":scope > .t3-rail-switch-dot");
+        const curBadge = iconWrap.querySelector(":scope > .t3-rail-badge");
         if (cfg.exportState != null) {
           if (curBadge) curBadge.remove();
-          const nextDotCls = `t3-rail-switch-dot ${cfg.exportState ? 't3-rail-switch-dot--on' : 't3-rail-switch-dot--off'}`;
+          const nextDotCls = `t3-rail-switch-dot ${cfg.exportState ? "t3-rail-switch-dot--on" : "t3-rail-switch-dot--off"}`;
           if (curDot) {
             if (curDot.className !== nextDotCls) curDot.className = nextDotCls;
           } else {
-            const dot = document.createElement('span');
+            const dot = document.createElement("span");
             dot.className = nextDotCls;
-            dot.setAttribute('aria-hidden', 'true');
+            dot.setAttribute("aria-hidden", "true");
             iconWrap.appendChild(dot);
           }
         } else if (cfg.badgeCount > 0) {
@@ -5524,17 +6012,17 @@
           const variantCls = cfg.badgeVariant
             ? ` t3-rail-badge--${cfg.badgeVariant}`
             : cfg.badgeRunning
-              ? ' t3-rail-badge--running'
-              : '';
+              ? " t3-rail-badge--running"
+              : "";
           const nextBadgeCls = `t3-rail-badge${variantCls}`;
-          const nextBadgeText = cfg.badgeCount > 99 ? '99+' : String(cfg.badgeCount);
+          const nextBadgeText = cfg.badgeCount > 99 ? "99+" : String(cfg.badgeCount);
           if (curBadge) {
             if (curBadge.className !== nextBadgeCls) curBadge.className = nextBadgeCls;
             if (curBadge.textContent !== nextBadgeText) curBadge.textContent = nextBadgeText;
           } else {
-            const badge = document.createElement('span');
+            const badge = document.createElement("span");
             badge.className = nextBadgeCls;
-            badge.setAttribute('aria-hidden', 'true');
+            badge.setAttribute("aria-hidden", "true");
             badge.textContent = nextBadgeText;
             iconWrap.appendChild(badge);
           }
@@ -5544,7 +6032,7 @@
         }
       }
 
-      const labelEl = btn.__t3LabelEl || btn.querySelector(':scope > .t3-rail-label');
+      const labelEl = btn.__t3LabelEl || btn.querySelector(":scope > .t3-rail-label");
       const nextLabel = cfg.shortLabel || cfg.label;
       if (labelEl && labelEl.textContent !== nextLabel) {
         labelEl.textContent = nextLabel;
@@ -5553,45 +6041,45 @@
       if (
         activeTooltipBtn === btn &&
         (prevTipTitle !== nextTipTitle || prevTipSub !== nextTipSub) &&
-        document.getElementById('t3-rail-tooltip')?.getAttribute('data-visible') === '1'
+        document.getElementById("t3-rail-tooltip")?.getAttribute("data-visible") === "1"
       ) {
         showRailTooltip(btn);
       }
     }
 
     function createRailButton(cfg) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('data-rail-key', `btn:${cfg.value}`);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-rail-key", `btn:${cfg.value}`);
 
-      const iconWrap = document.createElement('span');
-      iconWrap.className = 't3-rail-icon-wrap';
-      const labelEl = document.createElement('span');
-      labelEl.className = 't3-rail-label';
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "t3-rail-icon-wrap";
+      const labelEl = document.createElement("span");
+      labelEl.className = "t3-rail-label";
 
       btn.__t3IconWrap = iconWrap;
       btn.__t3LabelEl = labelEl;
       btn.appendChild(iconWrap);
       btn.appendChild(labelEl);
 
-      btn.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse' && e.buttons === 0) showRailTooltip(btn);
+      btn.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse" && e.buttons === 0) showRailTooltip(btn);
       });
-      btn.addEventListener('pointerleave', () => {
+      btn.addEventListener("pointerleave", () => {
         if (activeTooltipBtn === btn) hideRailTooltip();
       });
-      btn.addEventListener('pointerdown', () => {
+      btn.addEventListener("pointerdown", () => {
         if (activeTooltipBtn === btn) hideRailTooltip();
       });
-      btn.addEventListener('focus', () => {
+      btn.addEventListener("focus", () => {
         try {
-          if (btn.matches(':focus-visible')) showRailTooltip(btn);
+          if (btn.matches(":focus-visible")) showRailTooltip(btn);
         } catch {}
       });
-      btn.addEventListener('blur', () => {
+      btn.addEventListener("blur", () => {
         if (activeTooltipBtn === btn) hideRailTooltip();
       });
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener("click", (e) => {
         if (Date.now() < suppressRailClickUntil) {
           e.preventDefault();
           e.stopPropagation();
@@ -5600,13 +6088,13 @@
         hideRailTooltip();
         closeRailContextMenu();
         const curCfg = btn.__t3Cfg;
-        if (curCfg && typeof curCfg.onClick === 'function') {
+        if (curCfg && typeof curCfg.onClick === "function") {
           curCfg.onClick(e, btn);
         }
       });
-      btn.addEventListener('contextmenu', (e) => {
+      btn.addEventListener("contextmenu", (e) => {
         const curCfg = btn.__t3Cfg;
-        if (curCfg && typeof curCfg.onContextMenu === 'function') {
+        if (curCfg && typeof curCfg.onContextMenu === "function") {
           curCfg.onContextMenu(e, btn);
         }
       });
@@ -5619,7 +6107,7 @@
       const existingByKey = new Map();
       for (let i = 0; i < zoneEl.children.length; i++) {
         const ch = zoneEl.children[i];
-        const k = ch.getAttribute('data-rail-key');
+        const k = ch.getAttribute("data-rail-key");
         if (k && !existingByKey.has(k)) {
           existingByKey.set(k, ch);
         }
@@ -5632,17 +6120,17 @@
           existingByKey.delete(spec.railKey);
         }
 
-        if (spec.kind === 'divider') {
-          if (!node || node.tagName !== 'DIV') {
-            node = document.createElement('div');
-            node.setAttribute('data-rail-key', spec.railKey);
-            node.setAttribute('aria-hidden', 'true');
+        if (spec.kind === "divider") {
+          if (!node || node.tagName !== "DIV") {
+            node = document.createElement("div");
+            node.setAttribute("data-rail-key", spec.railKey);
+            node.setAttribute("aria-hidden", "true");
           }
           if (node.className !== spec.className) {
             node.className = spec.className;
           }
         } else {
-          if (!node || node.tagName !== 'BUTTON') {
+          if (!node || node.tagName !== "BUTTON") {
             node = createRailButton(spec.cfg);
           } else {
             updateRailButton(node, spec.cfg);
@@ -5664,13 +6152,13 @@
 
     function anyFloatingPopoverOpen() {
       return Boolean(
-        document.getElementById('t3-notif-popover')?.getAttribute('data-open') === '1' ||
-          document.getElementById('t3-export-popover')?.getAttribute('data-open') === '1' ||
-          document.getElementById('t3-fav-dialog-backdrop')?.getAttribute('data-open') === '1' ||
-          document.getElementById('t3-rail-ctx-menu')?.getAttribute('data-open') === '1' ||
-          document.getElementById('t3-rail-ctx-submenu')?.getAttribute('data-open') === '1' ||
-          document.getElementById('t3-rail-tooltip')?.getAttribute('data-visible') === '1' ||
-          readWorkflowHubSummary().open
+        document.getElementById("t3-notif-popover")?.getAttribute("data-open") === "1" ||
+        document.getElementById("t3-export-popover")?.getAttribute("data-open") === "1" ||
+        document.getElementById("t3-fav-dialog-backdrop")?.getAttribute("data-open") === "1" ||
+        document.getElementById("t3-rail-ctx-menu")?.getAttribute("data-open") === "1" ||
+        document.getElementById("t3-rail-ctx-submenu")?.getAttribute("data-open") === "1" ||
+        document.getElementById("t3-rail-tooltip")?.getAttribute("data-visible") === "1" ||
+        readWorkflowHubSummary().open,
       );
     }
 
@@ -5688,24 +6176,24 @@
     }
 
     function unmountRailCleanly() {
-      const existing = document.getElementById('t3-project-rail');
+      const existing = document.getElementById("t3-project-rail");
       if (existing) existing.remove();
       document.querySelectorAll('[data-slot="sidebar"][data-rail-mounted="1"]').forEach((el) => {
-        el.removeAttribute('data-rail-mounted');
+        el.removeAttribute("data-rail-mounted");
       });
       closeAllFloatingPopovers();
       invalidateRailSignatures();
     }
 
     function computeLocalVisitedMapSig(bridge) {
-      if (!bridge || typeof bridge.getLocalVisitedMap !== 'function') return '';
+      if (!bridge || typeof bridge.getLocalVisitedMap !== "function") return "";
       const mapObj = bridge.getLocalVisitedMap();
-      if (!mapObj || typeof mapObj !== 'object') return '';
+      if (!mapObj || typeof mapObj !== "object") return "";
       if (mapObj === lastVisitedMapObjRef) return lastVisitedMapObjSig;
       const entries = Object.entries(mapObj);
       let hash = 2166136261;
       for (let i = 0; i < entries.length; i++) {
-        const pair = entries[i][0] + '=' + entries[i][1] + ';';
+        const pair = entries[i][0] + "=" + entries[i][1] + ";";
         for (let j = 0; j < pair.length; j++) {
           hash ^= pair.charCodeAt(j);
           hash = Math.imul(hash, 16777619);
@@ -5717,9 +6205,9 @@
     }
 
     let cachedSigProjectsRef = null;
-    let cachedProjSig = '';
+    let cachedProjSig = "";
     let cachedSigThreadsRef = null;
-    let cachedThreadsSig = '';
+    let cachedThreadsSig = "";
 
     function buildRawRailInputSignature({
       selectedSet,
@@ -5735,32 +6223,32 @@
       notifPopOpen,
       exportEnabled,
     }) {
-      const scopeSig = [...selectedSet].join(',');
-      const railOrdSig = loadRailOrder().join(',');
-      const utilOrdSig = utilityOrder.join(',') + '#' + [...utilityTopSet].sort().join(',');
+      const scopeSig = [...selectedSet].join(",");
+      const railOrdSig = loadRailOrder().join(",");
+      const utilOrdSig = utilityOrder.join(",") + "#" + [...utilityTopSet].sort().join(",");
       const visitedSig = computeLocalVisitedMapSig(bridge);
       const optPinSig =
         optimisticPinMap.size > 0
           ? [...optimisticPinMap.entries()]
               .map(([k, v]) => `${k}:${v.pinned ? 1 : 0}:${v.seq}`)
-              .join(',')
-          : '';
+              .join(",")
+          : "";
 
-      let itemsSig = '';
+      let itemsSig = "";
       for (let i = 0; i < projectItems.length; i++) {
         const it = projectItems[i];
         if (!it) continue;
-        itemsSig += `${it.value}:${it.label || ''}:${it.pinned ? 1 : 0};`;
+        itemsSig += `${it.value}:${it.label || ""}:${it.pinned ? 1 : 0};`;
       }
       if (Array.isArray(scopeGroups) && scopeGroups.length > 0) {
         for (let i = 0; i < scopeGroups.length; i++) {
           const g = scopeGroups[i];
           if (!g) continue;
-          itemsSig += `[${g.key}:${Array.isArray(g.memberScopedKeys) ? g.memberScopedKeys.join(',') : ''}];`;
+          itemsSig += `[${g.key}:${Array.isArray(g.memberScopedKeys) ? g.memberScopedKeys.join(",") : ""}];`;
         }
       }
 
-      let projSig = '';
+      let projSig = "";
       if (Array.isArray(projects)) {
         if (projects === cachedSigProjectsRef) {
           projSig = cachedProjSig;
@@ -5769,14 +6257,14 @@
             const p = projects[i];
             if (!p) continue;
             const ic = p.projectIcon;
-            projSig += `${p.environmentId || ''}:${p.id || ''}:${p.title || ''}:${p.repositoryIdentity?.canonicalKey || ''}:${p.workspaceRoot || ''}:${p.archivedAt || ''}:${p.deletedAt || ''}:${p.pinned ? 1 : 0}:${p.pinnedAt || ''}:${ic?.kind || ''}:${ic?.name || ic?.text || ic?.emoji || ''}:${ic?.color || ''};`;
+            projSig += `${p.environmentId || ""}:${p.id || ""}:${p.title || ""}:${p.repositoryIdentity?.canonicalKey || ""}:${p.workspaceRoot || ""}:${p.archivedAt || ""}:${p.deletedAt || ""}:${p.pinned ? 1 : 0}:${p.pinnedAt || ""}:${ic?.kind || ""}:${ic?.name || ic?.text || ic?.emoji || ""}:${ic?.color || ""};`;
           }
           cachedSigProjectsRef = projects;
           cachedProjSig = projSig;
         }
       }
 
-      let threadsSig = '';
+      let threadsSig = "";
       if (Array.isArray(threads)) {
         if (threads === cachedSigThreadsRef) {
           threadsSig = cachedThreadsSig;
@@ -5784,7 +6272,7 @@
           for (let i = 0; i < threads.length; i++) {
             const t = threads[i];
             if (!t) continue;
-            threadsSig += `${t.environmentId || ''}:${t.id || ''}:${t.projectId || ''}:${t.lineage?.parentThreadId || ''}:${t.archivedAt || ''}:${t.deletedAt || ''}:${t.settledAt || ''}:${t.settledOverride || ''}:${t.updatedAt || ''}:${t.latestRun?.status || ''}:${t.latestRun?.completedAt || ''}:${t.runtime?.status || ''}:${t.runtime?.activeRunId || ''}:${t.hasPendingApprovals ? 1 : 0}:${t.hasPendingUserInput ? 1 : 0};`;
+            threadsSig += `${t.environmentId || ""}:${t.id || ""}:${t.projectId || ""}:${t.lineage?.parentThreadId || ""}:${t.archivedAt || ""}:${t.deletedAt || ""}:${t.settledAt || ""}:${t.settledOverride || ""}:${t.updatedAt || ""}:${t.latestRun?.status || ""}:${t.latestRun?.completedAt || ""}:${t.runtime?.status || ""}:${t.runtime?.activeRunId || ""}:${t.hasPendingApprovals ? 1 : 0}:${t.hasPendingUserInput ? 1 : 0};`;
           }
           cachedSigThreadsRef = threads;
           cachedThreadsSig = threadsSig;
@@ -5793,46 +6281,46 @@
 
       return (
         scopeSig +
-        '|' +
+        "|" +
         railOrdSig +
-        '|' +
+        "|" +
         utilOrdSig +
-        '|' +
+        "|" +
         visitedSig +
-        '|' +
+        "|" +
         dismissedCacheVer +
-        ':' +
+        ":" +
         ackCacheVer +
-        ':' +
+        ":" +
         completedListVer +
-        ':' +
+        ":" +
         completedHistory.length +
-        '|' +
+        "|" +
         optPinSig +
-        '|' +
-        (wfSummary.open ? '1' : '0') +
-        ':' +
+        "|" +
+        (wfSummary.open ? "1" : "0") +
+        ":" +
         wfSummary.activeCount +
-        ':' +
+        ":" +
         wfSummary.attentionCount +
-        ':' +
-        (exportPopOpen ? '1' : '0') +
-        ':' +
-        (notifPopOpen ? '1' : '0') +
-        ':' +
-        (exportEnabled ? '1' : '0') +
-        '|' +
+        ":" +
+        (exportPopOpen ? "1" : "0") +
+        ":" +
+        (notifPopOpen ? "1" : "0") +
+        ":" +
+        (exportEnabled ? "1" : "0") +
+        "|" +
         itemsSig +
-        '|' +
+        "|" +
         projSig +
-        '|' +
+        "|" +
         threadsSig
       );
     }
 
     function isOfficialSidebarModeEnabled() {
       try {
-        return localStorage.getItem('t3m:useOfficialSidebar') === '1';
+        return localStorage.getItem("t3m:useOfficialSidebar") === "1";
       } catch {
         return false;
       }
@@ -5846,7 +6334,7 @@
       }
       if (activeRailDrag) {
         if (isBlockingModalOpen()) {
-          if (typeof activeRailDrag.cancel === 'function') activeRailDrag.cancel(false);
+          if (typeof activeRailDrag.cancel === "function") activeRailDrag.cancel(false);
           else cleanupRailDragVisuals();
         } else {
           pendingRailRenderAfterDrag = true;
@@ -5868,14 +6356,14 @@
 
       const { sidebar, triggerBtn, cbProps, projects, threads } = ctx;
       const scopeGroups = Array.isArray(ctx.scopeGroups) ? ctx.scopeGroups : [];
-      const isMobileSidebar = sidebar.getAttribute('data-mobile') === 'true';
+      const isMobileSidebar = sidebar.getAttribute("data-mobile") === "true";
       if (IS_ELECTRON && isMobileSidebar) {
         unmountRailCleanly();
         return;
       }
       if (
-        ((isMobileSidebar && !sidebar.hasAttribute('data-open')) ||
-          (!isMobileSidebar && sidebar.getAttribute('data-state') === 'collapsed')) &&
+        ((isMobileSidebar && !sidebar.hasAttribute("data-open")) ||
+          (!isMobileSidebar && sidebar.getAttribute("data-state") === "collapsed")) &&
         anyFloatingPopoverOpen()
       ) {
         closeAllFloatingPopovers();
@@ -5884,7 +6372,9 @@
       if (!container) return;
 
       const items = Array.isArray(cbProps.items) ? cbProps.items : [];
-      const projectItems = items.filter((it) => it && it.value !== 'all' && it.value !== 'add-project');
+      const projectItems = items.filter(
+        (it) => it && it.value !== "all" && it.value !== "add-project",
+      );
       if (!projectItems.length) {
         unmountRailCleanly();
         return;
@@ -5893,41 +6383,45 @@
       const selectedSet = new Set();
       if (Array.isArray(cbProps.selectedKeys)) {
         for (const k of cbProps.selectedKeys) {
-          if (typeof k === 'string' && k) selectedSet.add(k);
+          if (typeof k === "string" && k) selectedSet.add(k);
         }
       } else if (Array.isArray(cbProps.value)) {
         for (const v of cbProps.value) {
-          if (v && typeof v === 'object' && v.value) selectedSet.add(v.value);
-          else if (typeof v === 'string') selectedSet.add(v);
+          if (v && typeof v === "object" && v.value) selectedSet.add(v.value);
+          else if (typeof v === "string") selectedSet.add(v);
         }
       } else if (cbProps.value?.value) {
         selectedSet.add(cbProps.value.value);
       }
-      if (selectedSet.size === 0) selectedSet.add('all');
+      if (selectedSet.size === 0) selectedSet.add("all");
 
       const bridge = window.__t3mProjectRailBridge;
       const utilityOrder = loadUtilityOrder();
       const utilityTopSet = loadUtilityTopSet();
       const wfSummary = readWorkflowHubSummary();
       const exportPopOpen =
-        document.getElementById('t3-export-popover')?.getAttribute('data-open') === '1';
+        document.getElementById("t3-export-popover")?.getAttribute("data-open") === "1";
       const notifPopOpen =
-        document.getElementById('t3-notif-popover')?.getAttribute('data-open') === '1';
+        document.getElementById("t3-notif-popover")?.getAttribute("data-open") === "1";
       const exportEnabled = isThreadExportEnabled();
 
-      const activeFavId = readActiveFavFolderId() || '';
+      const activeFavId = readActiveFavFolderId() || "";
       const favs = loadRailFavorites();
+      const collapseState = loadRailCollapseState();
+      const collapseSig = `${collapseState.favs ? "1" : "0"}:${collapseState.pinned ? "1" : "0"}`;
       const favsSig =
         railFavoritesVer +
-        ':' +
+        ":" +
         activeFavId +
-        ':' +
+        ":" +
+        collapseSig +
+        ":" +
         favs
           .map(
             (f) =>
-              `${f.id}:${f.name}:${f.icon}:${f.color}:${Array.isArray(f.threads) ? f.threads.map((t) => `${t.environmentId}/${t.threadId}`).join(',') : ''}`
+              `${f.id}:${f.name}:${f.icon}:${f.color}:${Array.isArray(f.threads) ? f.threads.map((t) => `${t.environmentId}/${t.threadId}`).join(",") : ""}`,
           )
-          .join(';');
+          .join(";");
 
       const rawRailInputSig =
         buildRawRailInputSignature({
@@ -5944,15 +6438,15 @@
           notifPopOpen,
           exportEnabled,
         }) +
-        '|' +
+        "|" +
         favsSig;
 
-      const existingRail = document.getElementById('t3-project-rail');
+      const existingRail = document.getElementById("t3-project-rail");
       if (
         existingRail &&
         existingRail.parentElement === container &&
         container.firstElementChild === existingRail &&
-        sidebar.getAttribute('data-rail-mounted') === '1' &&
+        sidebar.getAttribute("data-rail-mounted") === "1" &&
         rawRailInputSig === lastRawRailInputSig
       ) {
         return;
@@ -5962,7 +6456,7 @@
       const stats = computeProjectStats(projects, threads);
       const scopeGroupByKey = new Map();
       for (const g of scopeGroups) {
-        if (g && typeof g.key === 'string') scopeGroupByKey.set(g.key, g);
+        if (g && typeof g.key === "string") scopeGroupByKey.set(g.key, g);
       }
       const completedCount = completedHistory.length;
       const unreadCompletedCount = completedHistory.filter((x) => x.unread !== false).length;
@@ -5989,7 +6483,7 @@
             const seenScoped = new Set();
             for (const mr of matchedRecs) {
               if (!mr?.id) continue;
-              const scopedKey = `${mr.environmentId || ''}:${mr.id}`;
+              const scopedKey = `${mr.environmentId || ""}:${mr.id}`;
               if (seenScoped.has(scopedKey)) continue;
               seenScoped.add(scopedKey);
               const s =
@@ -6001,7 +6495,7 @@
               }
             }
           } else if (rec?.id) {
-            const scopedKey = `${rec.environmentId || ''}:${rec.id}`;
+            const scopedKey = `${rec.environmentId || ""}:${rec.id}`;
             const s =
               stats.byScopedProjectKey.get(scopedKey) ||
               (!rec.environmentId ? stats.byProjectId.get(rec.id) : null);
@@ -6014,15 +6508,15 @@
         const rawPinned = Boolean(it.pinned ?? rec?.pinned ?? rec?.pinnedAt);
         const pinned = isItemEffectivelyPinned(it.value, rawPinned);
         const canPin =
-          bridge && typeof bridge.canPinProject === 'function'
+          bridge && typeof bridge.canPinProject === "function"
             ? Boolean(bridge.canPinProject(it.value))
             : true;
         const iconObj = rec?.projectIcon || null;
         const sem = resolveSemanticProjectIcon(it.label);
-        const explicitLucide = iconObj?.kind === 'lucide' && iconObj.name ? iconObj.name : null;
+        const explicitLucide = iconObj?.kind === "lucide" && iconObj.name ? iconObj.name : null;
         const keepAsciiMonogram =
-          iconObj?.kind === 'monogram' &&
-          typeof iconObj.text === 'string' &&
+          iconObj?.kind === "monogram" &&
+          typeof iconObj.text === "string" &&
           /^[A-Za-z0-9]{1,2}$/.test(iconObj.text.trim())
             ? iconObj.text.trim().toUpperCase()
             : null;
@@ -6056,86 +6550,88 @@
 
       const railSignature =
         favsSig +
-        '|' +
-        [...selectedSet].sort().join(',') +
-        '|' +
-        loadRailOrder().join(',') +
-        '|' +
-        utilityOrder.join(',') +
-        '|' +
-        [...utilityTopSet].sort().join(',') +
-        '|' +
-        (wfSummary.open ? '1' : '0') +
-        ':' +
+        "|" +
+        [...selectedSet].sort().join(",") +
+        "|" +
+        loadRailOrder().join(",") +
+        "|" +
+        utilityOrder.join(",") +
+        "|" +
+        [...utilityTopSet].sort().join(",") +
+        "|" +
+        (wfSummary.open ? "1" : "0") +
+        ":" +
         wfSummary.activeCount +
-        ':' +
+        ":" +
         wfSummary.attentionCount +
-        '|' +
-        (exportPopOpen ? '1' : '0') +
-        ':' +
-        (notifPopOpen ? '1' : '0') +
-        ':' +
-        (exportEnabled ? '1' : '0') +
-        '|' +
+        "|" +
+        (exportPopOpen ? "1" : "0") +
+        ":" +
+        (notifPopOpen ? "1" : "0") +
+        ":" +
+        (exportEnabled ? "1" : "0") +
+        "|" +
         unreadCompletedCount +
-        '/' +
+        "/" +
         completedCount +
-        '|' +
+        "|" +
         stats.totalActive +
-        '/' +
+        "/" +
         stats.totalRunning +
-        '|' +
+        "|" +
         enriched
           .map(
             (e) =>
               e.value +
-              ':' +
+              ":" +
               e.label +
-              ':' +
-              (e.pinned ? '1' : '0') +
-              ':' +
-              (e.canPin ? '1' : '0') +
-              ':' +
+              ":" +
+              (e.pinned ? "1" : "0") +
+              ":" +
+              (e.canPin ? "1" : "0") +
+              ":" +
               e.iconKey +
-              ':' +
+              ":" +
               e.colorHex +
-              ':' +
+              ":" +
               e.activeCount +
-              ':' +
+              ":" +
               e.runningCount +
-              ':' +
-              (e.selected ? '1' : '0')
+              ":" +
+              (e.selected ? "1" : "0"),
           )
-          .join(';');
+          .join(";");
 
-      let rail = document.getElementById('t3-project-rail');
+      let rail = document.getElementById("t3-project-rail");
       if (
         railSignature === lastRailSignature &&
         rail &&
         rail.parentElement === container &&
         container.firstElementChild === rail &&
-        sidebar.getAttribute('data-rail-mounted') === '1'
+        sidebar.getAttribute("data-rail-mounted") === "1"
       ) {
         return;
       }
       lastRailSignature = railSignature;
 
       if (!rail) {
-        rail = document.createElement('nav');
-        rail.id = 't3-project-rail';
-        rail.setAttribute('data-quota-ui-managed', 'true');
-        rail.setAttribute('aria-label', '项目垂直导航栏');
-        rail.addEventListener('keydown', (e) => {
-          if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-          const btns = [...rail.querySelectorAll('button.t3-rail-btn')];
+        rail = document.createElement("nav");
+        rail.id = "t3-project-rail";
+        rail.setAttribute("data-quota-ui-managed", "true");
+        rail.setAttribute("aria-label", "项目垂直导航栏");
+        rail.addEventListener("keydown", (e) => {
+          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+          const btns = [
+            ...rail.querySelectorAll("button.t3-rail-btn, button.t3-rail-sec-pill"),
+          ].filter((b) => b.offsetParent !== null);
           const idx = btns.indexOf(document.activeElement);
           if (idx < 0) return;
           e.preventDefault();
           let nextIdx = idx;
-          if (e.key === 'ArrowDown') nextIdx = (idx + 1) % btns.length;
-          else if (e.key === 'ArrowUp') nextIdx = (idx - 1 + btns.length) % btns.length;
-          else if (e.key === 'Home') nextIdx = 0;
-          else if (e.key === 'End') nextIdx = btns.length - 1;
+          if (e.key === "ArrowDown") nextIdx = (idx + 1) % btns.length;
+          else if (e.key === "ArrowUp") nextIdx = (idx - 1 + btns.length) % btns.length;
+          else if (e.key === "Home") nextIdx = 0;
+          else if (e.key === "End") nextIdx = btns.length - 1;
           btns[nextIdx]?.focus();
         });
       }
@@ -6143,80 +6639,80 @@
       if (rail.parentElement !== container || container.firstElementChild !== rail) {
         container.prepend(rail);
       }
-      if (sidebar.getAttribute('data-rail-mounted') !== '1') {
-        sidebar.setAttribute('data-rail-mounted', '1');
+      if (sidebar.getAttribute("data-rail-mounted") !== "1") {
+        sidebar.setAttribute("data-rail-mounted", "1");
       }
 
-      let dragCap = rail.querySelector(':scope > .t3-rail-drag-cap');
-      let topBox = rail.querySelector(':scope > .t3-rail-top');
-      let favBox = rail.querySelector(':scope > .t3-rail-favs');
-      let scrollBox = rail.querySelector(':scope > .t3-rail-scroll');
-      let bottomBox = rail.querySelector(':scope > .t3-rail-bottom');
+      let dragCap = rail.querySelector(":scope > .t3-rail-drag-cap");
+      let topBox = rail.querySelector(":scope > .t3-rail-top");
+      let favBox = rail.querySelector(":scope > .t3-rail-favs");
+      let scrollBox = rail.querySelector(":scope > .t3-rail-scroll");
+      let bottomBox = rail.querySelector(":scope > .t3-rail-bottom");
 
       if (!topBox || !favBox || !scrollBox || !bottomBox) {
-        rail.innerHTML = '';
+        rail.innerHTML = "";
         if (IS_ELECTRON) {
-          dragCap = document.createElement('div');
-          dragCap.className = 't3-rail-drag-cap';
-          dragCap.setAttribute('aria-hidden', 'true');
+          dragCap = document.createElement("div");
+          dragCap.className = "t3-rail-drag-cap";
+          dragCap.setAttribute("aria-hidden", "true");
           rail.appendChild(dragCap);
         }
-        topBox = document.createElement('div');
-        topBox.className = 't3-rail-top';
-        favBox = document.createElement('div');
-        favBox.className = 't3-rail-favs';
-        favBox.setAttribute('aria-label', '对话收藏夹');
-        scrollBox = document.createElement('div');
-        scrollBox.className = 't3-rail-scroll';
-        scrollBox.setAttribute('role', 'tablist');
-        scrollBox.setAttribute('aria-orientation', 'vertical');
-        bottomBox = document.createElement('div');
-        bottomBox.className = 't3-rail-bottom';
+        topBox = document.createElement("div");
+        topBox.className = "t3-rail-top";
+        favBox = document.createElement("div");
+        favBox.className = "t3-rail-favs";
+        favBox.setAttribute("aria-label", "对话收藏夹");
+        scrollBox = document.createElement("div");
+        scrollBox.className = "t3-rail-scroll";
+        scrollBox.setAttribute("role", "tablist");
+        scrollBox.setAttribute("aria-orientation", "vertical");
+        bottomBox = document.createElement("div");
+        bottomBox.className = "t3-rail-bottom";
         rail.appendChild(topBox);
         rail.appendChild(favBox);
         rail.appendChild(scrollBox);
         rail.appendChild(bottomBox);
       } else if (IS_ELECTRON && !dragCap) {
-        dragCap = document.createElement('div');
-        dragCap.className = 't3-rail-drag-cap';
-        dragCap.setAttribute('aria-hidden', 'true');
+        dragCap = document.createElement("div");
+        dragCap.className = "t3-rail-drag-cap";
+        dragCap.setAttribute("aria-hidden", "true");
         rail.prepend(dragCap);
       }
 
       const utilitySpecs = {
         __notify__: {
-          value: '__notify__',
-          label: '提醒',
-          shortLabel: '提醒',
-          ariaLabel: `提醒${completedCount > 0 ? `，${completedCount} 条` : ''}`,
-          tipTitle: '提醒',
+          value: "__notify__",
+          label: "提醒",
+          shortLabel: "提醒",
+          ariaLabel: `提醒${completedCount > 0 ? `，${completedCount} 条` : ""}`,
+          tipTitle: "提醒",
           tipSub:
             completedCount > 0
               ? unreadCompletedCount > 0
                 ? `${unreadCompletedCount} 未读 / ${completedCount}`
                 : `${completedCount} 条`
-              : '',
+              : "",
           compact: true,
           utility: true,
           notifActive: unreadCompletedCount > 0,
-          iconKey: 'svg:bell',
-          iconSvg: svgIcon('bell', 16),
+          iconKey: "svg:bell",
+          iconSvg: svgIcon("bell", 16),
           badgeCount: unreadCompletedCount > 0 ? unreadCompletedCount : completedCount,
-          badgeVariant: unreadCompletedCount > 0 ? 'done' : undefined,
+          badgeVariant: unreadCompletedCount > 0 ? "done" : undefined,
           onClick: (_e, btnEl) => toggleNotifPopover(btnEl),
         },
         __export__: {
-          value: '__export__',
-          label: '导出',
-          shortLabel: '导出',
-          ariaLabel: '导出',
-          tipTitle: '导出',
-          tipSub: '',
+          value: "__export__",
+          label: "导出",
+          shortLabel: "导出",
+          ariaLabel: "导出",
+          tipTitle: "导出",
+          tipSub: "",
           compact: true,
           utility: true,
           popoverOpen: exportPopOpen,
-          iconKey: 'svg:download',
-          iconSvg: svgIcon('download', 16),
+          iconKey: "svg:download",
+          iconSvg: svgIcon("download", 16),
           badgeCount: 0,
           onClick: (_e, btnEl) => toggleExportPopover(btnEl),
         },
@@ -6227,31 +6723,31 @@
 
       // 1. Top sticky "所有项目" (+ any top-pinned utility actions)
       const topSpecs = [];
-      const allSelected = !activeFavId && selectedSet.has('all');
+      const allSelected = !activeFavId && selectedSet.has("all");
       const allStatusText =
         stats.totalRunning > 0
           ? `${stats.totalActive} 活跃 · ${stats.totalRunning} 运行中`
           : stats.totalActive > 0
             ? `${stats.totalActive} 活跃`
-            : '';
+            : "";
       topSpecs.push({
-        kind: 'button',
-        railKey: 'btn:all',
+        kind: "button",
+        railKey: "btn:all",
         cfg: {
-          value: 'all',
-          label: '所有项目',
-          shortLabel: '所有项目',
-          ariaLabel: allStatusText ? `所有项目，${allStatusText}` : '所有项目',
-          tipTitle: '所有项目',
+          value: "all",
+          label: "所有项目",
+          shortLabel: "所有项目",
+          ariaLabel: allStatusText ? `所有项目，${allStatusText}` : "所有项目",
+          tipTitle: "所有项目",
           tipSub: allStatusText,
-          role: 'tab',
+          role: "tab",
           selected: allSelected,
-          colorHex: 'var(--primary)',
-          iconKey: 'svg:all',
-          iconSvg: svgIcon('all', 16),
+          colorHex: "var(--primary)",
+          iconKey: "svg:all",
+          iconSvg: svgIcon("all", 16),
           badgeCount: stats.totalActive,
           badgeRunning: stats.totalRunning > 0,
-          onClick: (e) => invokeProjectSelection('all', e),
+          onClick: (e) => invokeProjectSelection("all", e),
           onContextMenu: (e) => openAllProjectsContextMenu(e),
         },
       });
@@ -6262,11 +6758,11 @@
         const spec = utilitySpecs[id];
         if (!spec) continue;
         topSpecs.push({
-          kind: 'button',
+          kind: "button",
           railKey: `btn:${spec.value}`,
           cfg: {
             ...spec,
-            dragMeta: { kind: 'utility', value: spec.value, isAtTop: true },
+            dragMeta: { kind: "utility", value: spec.value, isAtTop: true },
             onContextMenu: (e) => openUtilityContextMenu(e, spec, topUtilityValues, true),
           },
         });
@@ -6279,18 +6775,19 @@
         for (const t of threads) {
           if (!t || t.deletedAt || t.archivedAt) continue;
           const isRunning =
-            t.latestRun?.status === 'running' ||
-            t.latestRun?.status === 'starting' ||
+            t.latestRun?.status === "running" ||
+            t.latestRun?.status === "starting" ||
             t.runtime?.activeRunId != null ||
             Boolean(t.hasPendingApprovals) ||
             Boolean(t.hasPendingUserInput);
           if (isRunning) {
-            liveRunningThreadKeys.add(`${t.environmentId || ''}:${t.id}`);
+            liveRunningThreadKeys.add(`${t.environmentId || ""}:${t.id}`);
           }
         }
       }
 
-      const favSpecs = [];
+      const favListSpecs = [];
+      let favZoneHasActive = false;
       for (let fIdx = 0; fIdx < favs.length; fIdx++) {
         const fav = favs[fIdx];
         const favThreads = Array.isArray(fav.threads) ? fav.threads : [];
@@ -6302,100 +6799,139 @@
           if (activeRouteThreadKey && activeRouteThreadKey === ftKey) containsActiveRoute = true;
         }
         const isFavSelected = activeFavId === fav.id;
+        if (isFavSelected || containsActiveRoute) favZoneHasActive = true;
         const cHex = COLOR_MAP[fav.color] || COLOR_MAP.amber;
         const favTipSub =
           favRunningCount > 0
             ? `${favThreads.length} 条对话 · ${favRunningCount} 运行中`
             : favThreads.length > 0
               ? `${favThreads.length} 条对话`
-              : '';
+              : "";
 
-        favSpecs.push({
-          kind: 'button',
+        favListSpecs.push({
+          kind: "button",
           railKey: `btn:fav:${fav.id}`,
           cfg: {
             value: `fav:${fav.id}`,
             favId: fav.id,
-            extraClass: 't3-rail-btn--fav',
+            extraClass: "t3-rail-btn--fav",
             label: fav.name,
             shortLabel: shortRailLabel(fav.name),
             ariaLabel: `收藏夹 ${fav.name}，${favThreads.length} 条对话`,
             tipTitle: fav.name,
             tipSub: favTipSub,
-            role: 'tab',
+            role: "tab",
             selected: isFavSelected,
             favLinkedActive: !isFavSelected && containsActiveRoute,
             colorHex: cHex,
-            iconKey: `svg:${fav.icon || 'folder-heart'}`,
-            iconSvg: svgIcon(fav.icon || 'folder-heart', 15),
+            iconKey: `svg:${fav.icon || "folder-heart"}`,
+            iconSvg: svgIcon(fav.icon || "folder-heart", 14),
             badgeCount: favRunningCount > 0 ? favRunningCount : favThreads.length,
             badgeRunning: favRunningCount > 0,
-            dragMeta: { kind: 'favorite', favId: fav.id, value: `fav:${fav.id}` },
+            dragMeta: { kind: "favorite", favId: fav.id, value: `fav:${fav.id}` },
             onClick: () => toggleActiveFavFolder(fav.id),
             onContextMenu: (e) => openFavoriteContextMenu(e, fav, fIdx, favs.length),
           },
         });
       }
 
-      favSpecs.push({
-        kind: 'button',
-        railKey: 'btn:__fav_add__',
-        cfg: {
-          value: '__fav_add__',
-          extraClass: favs.length > 0 ? 't3-rail-btn--fav-plus' : 't3-rail-btn--fav-empty',
-          label: '收藏夹',
-          shortLabel: '收藏夹',
-          ariaLabel: '新建收藏夹',
-          tipTitle: '新建收藏夹',
-          tipSub: '',
-          compact: true,
-          utility: true,
-          iconKey: favs.length > 0 ? 'svg:plus' : 'svg:folder-heart',
-          iconSvg: svgIcon(favs.length > 0 ? 'plus' : 'folder-heart', favs.length > 0 ? 13 : 15),
-          badgeCount: 0,
-          onClick: () => openFavoriteEditorDialog(null, null),
-          onContextMenu: (e) => openAllProjectsContextMenu(e),
+      const favFooterSpecs = [
+        {
+          kind: "button",
+          railKey: "btn:__fav_add__",
+          cfg: {
+            value: "__fav_add__",
+            extraClass: favs.length > 0 ? "t3-rail-btn--fav-plus" : "t3-rail-btn--fav-empty",
+            label: "收藏夹",
+            shortLabel: "收藏夹",
+            ariaLabel: "新建收藏夹",
+            tipTitle: "新建收藏夹",
+            tipSub: "",
+            compact: true,
+            utility: true,
+            iconKey: favs.length > 0 ? "svg:plus" : "svg:folder-heart",
+            iconSvg: svgIcon(favs.length > 0 ? "plus" : "folder-heart", favs.length > 0 ? 12 : 15),
+            badgeCount: 0,
+            onClick: () => openFavoriteEditorDialog(null, null),
+            onContextMenu: (e) => openAllProjectsContextMenu(e),
+          },
         },
-      });
-      favSpecs.push({
-        kind: 'divider',
-        railKey: 'div:fav',
-        className: 't3-rail-divider',
-      });
+      ];
 
-      // 2. Scrollable project list
-      const scrollSpecs = [];
-      let sawPinned = false;
-      let insertedUnpinnedDivider = false;
-
-      for (const item of enriched) {
-        if (item.pinned) {
-          sawPinned = true;
-        } else if (sawPinned && !insertedUnpinnedDivider) {
-          insertedUnpinnedDivider = true;
-          scrollSpecs.push({
-            kind: 'divider',
-            railKey: 'div:unpinned',
-            className: 't3-rail-divider',
-          });
+      // Ensure persistent circular-badge Favorites tray DOM (zero full rebuild)
+      let favTray = favBox.querySelector(":scope > .t3-rail-tray--fav");
+      if (!favTray) {
+        favBox.innerHTML = "";
+        favTray = document.createElement("div");
+        favTray.className = "t3-rail-tray t3-rail-tray--fav";
+        const favPill = document.createElement("button");
+        favPill.type = "button";
+        favPill.className = "t3-rail-sec-pill t3-rail-sec-pill--fav";
+        favPill.innerHTML = `<span class="t3-rail-sec-pill-left"><span class="t3-rail-sec-chev">${svgIcon("chevron-down", 10)}</span><span>收藏</span></span><span class="t3-rail-sec-cnt">0</span>`;
+        favPill.addEventListener("click", () => {
+          hideRailTooltip();
+          closeRailContextMenu();
+          toggleRailSectionCollapsed("favs");
+        });
+        const favListEl = document.createElement("div");
+        favListEl.className = "t3-rail-favs-list";
+        const favFooterEl = document.createElement("div");
+        favFooterEl.className = "t3-rail-tray-footer";
+        favTray.appendChild(favPill);
+        favTray.appendChild(favListEl);
+        favTray.appendChild(favFooterEl);
+        favBox.appendChild(favTray);
+      }
+      const favPillEl = favTray.querySelector(":scope > .t3-rail-sec-pill--fav");
+      const favListEl = favTray.querySelector(":scope > .t3-rail-favs-list");
+      const favFooterEl = favTray.querySelector(":scope > .t3-rail-tray-footer");
+      const favCollapsedEffective = favs.length > 0 && collapseState.favs;
+      syncElementAttr(favTray, "data-collapsed", favCollapsedEffective ? "1" : "0");
+      if (favPillEl) {
+        favPillEl.hidden = favs.length === 0;
+        syncElementAttr(favPillEl, "data-collapsed", favCollapsedEffective ? "1" : "0");
+        syncElementAttr(favPillEl, "data-has-active", favZoneHasActive ? "1" : "0");
+        syncElementAttr(favPillEl, "aria-expanded", favCollapsedEffective ? "false" : "true");
+        syncElementAttr(
+          favPillEl,
+          "aria-label",
+          `${favCollapsedEffective ? "展开" : "折叠"}收藏夹（${favs.length} 个）`,
+        );
+        syncElementAttr(
+          favPillEl,
+          "title",
+          `${favCollapsedEffective ? "点击展开" : "点击折叠"}收藏夹`,
+        );
+        const cntEl = favPillEl.querySelector(".t3-rail-sec-cnt");
+        if (cntEl && cntEl.textContent !== String(favs.length)) {
+          cntEl.textContent = String(favs.length);
         }
+      }
+      if (favListEl) {
+        favListEl.hidden = favs.length === 0;
+        patchRailZone(favListEl, favListSpecs);
+      }
+      if (favFooterEl) {
+        patchRailZone(favFooterEl, favFooterSpecs);
+      }
 
+      // 2. Scrollable project list: Pinned warm-anchor tray + Regular bare rail
+      const buildProjectButtonSpec = (item) => {
         const subParts = [];
         if (item.runningCount > 0) subParts.push(`${item.runningCount} 运行中`);
         else if (item.activeCount > 0) subParts.push(`${item.activeCount} 活跃`);
-
         const tierForItem = item.pinned ? pinnedTier : unpinnedTier;
-        scrollSpecs.push({
-          kind: 'button',
+        return {
+          kind: "button",
           railKey: `btn:${item.value}`,
           cfg: {
             value: item.value,
             label: item.label,
             shortLabel: item.shortLabel,
-            ariaLabel: `${item.label}${item.activeCount > 0 ? `，${item.activeCount} 个活跃会话` : ''}`,
+            ariaLabel: `${item.label}${item.activeCount > 0 ? `，${item.activeCount} 个活跃会话` : ""}`,
             tipTitle: item.label,
-            tipSub: subParts.join(' · '),
-            role: 'tab',
+            tipSub: subParts.join(" · "),
+            role: "tab",
             selected: item.selected,
             colorHex: item.colorHex,
             iconKey: item.iconKey,
@@ -6404,7 +6940,7 @@
             badgeCount: item.activeCount,
             badgeRunning: item.runningCount > 0,
             dragMeta: {
-              kind: 'project',
+              kind: "project",
               value: item.value,
               pinned: item.pinned,
               canPin: item.canPin,
@@ -6414,8 +6950,79 @@
             onClick: (e) => invokeProjectSelection(item.value, e),
             onContextMenu: (e) => openRailContextMenu(e, item, tierForItem, allCombinedValues),
           },
+        };
+      };
+
+      const pinnedSpecs = pinnedTier.map(buildProjectButtonSpec);
+      const unpinnedSpecs = unpinnedTier.map(buildProjectButtonSpec);
+      const pinnedZoneHasActive = pinnedTier.some((item) => item.selected);
+
+      let pinTray = scrollBox.querySelector(":scope > .t3-rail-tray--pin");
+      let regHead = scrollBox.querySelector(":scope > .t3-rail-reg-head");
+      let regListEl = scrollBox.querySelector(":scope > .t3-rail-reg-list");
+      if (!pinTray || !regHead || !regListEl) {
+        scrollBox.innerHTML = "";
+        pinTray = document.createElement("div");
+        pinTray.className = "t3-rail-tray t3-rail-tray--pin";
+        const pinPill = document.createElement("button");
+        pinPill.type = "button";
+        pinPill.className = "t3-rail-sec-pill t3-rail-sec-pill--pin";
+        pinPill.innerHTML = `<span class="t3-rail-sec-pill-left"><span class="t3-rail-sec-chev">${svgIcon("chevron-down", 10)}</span><span>置顶</span></span><span class="t3-rail-sec-cnt">0</span>`;
+        pinPill.addEventListener("click", () => {
+          hideRailTooltip();
+          closeRailContextMenu();
+          toggleRailSectionCollapsed("pinned");
         });
+        const pinListEl = document.createElement("div");
+        pinListEl.className = "t3-rail-pin-list";
+        pinTray.appendChild(pinPill);
+        pinTray.appendChild(pinListEl);
+
+        regHead = document.createElement("div");
+        regHead.className = "t3-rail-reg-head";
+        regHead.setAttribute("aria-hidden", "true");
+        regHead.textContent = "项目";
+
+        regListEl = document.createElement("div");
+        regListEl.className = "t3-rail-reg-list";
+
+        scrollBox.appendChild(pinTray);
+        scrollBox.appendChild(regHead);
+        scrollBox.appendChild(regListEl);
       }
+
+      const pinPillEl = pinTray.querySelector(":scope > .t3-rail-sec-pill--pin");
+      const pinListEl = pinTray.querySelector(":scope > .t3-rail-pin-list");
+      const hasPinned = pinnedTier.length > 0;
+      const pinCollapsedEffective = hasPinned && collapseState.pinned;
+      pinTray.hidden = !hasPinned;
+      syncElementAttr(pinTray, "data-collapsed", pinCollapsedEffective ? "1" : "0");
+      if (pinPillEl) {
+        syncElementAttr(pinPillEl, "data-collapsed", pinCollapsedEffective ? "1" : "0");
+        syncElementAttr(pinPillEl, "data-has-active", pinnedZoneHasActive ? "1" : "0");
+        syncElementAttr(pinPillEl, "aria-expanded", pinCollapsedEffective ? "false" : "true");
+        syncElementAttr(
+          pinPillEl,
+          "aria-label",
+          `${pinCollapsedEffective ? "展开" : "折叠"}置顶项目（${pinnedTier.length} 个）`,
+        );
+        syncElementAttr(
+          pinPillEl,
+          "title",
+          `${pinCollapsedEffective ? "点击展开" : "点击折叠"}置顶项目`,
+        );
+        const cntEl = pinPillEl.querySelector(".t3-rail-sec-cnt");
+        if (cntEl && cntEl.textContent !== String(pinnedTier.length)) {
+          cntEl.textContent = String(pinnedTier.length);
+        }
+      }
+      if (pinListEl) {
+        patchRailZone(pinListEl, pinnedSpecs);
+      }
+
+      const showRegHead = unpinnedTier.length > 0 && (favs.length > 0 || hasPinned);
+      regHead.hidden = !showRegHead;
+      patchRailZone(regListEl, unpinnedSpecs);
 
       // 3. Bottom sticky utility actions + compact locked bottommost 工作流 quick hub
       const bottomSpecs = [];
@@ -6423,38 +7030,38 @@
         const spec = utilitySpecs[id];
         if (!spec) continue;
         bottomSpecs.push({
-          kind: 'button',
+          kind: "button",
           railKey: `btn:${spec.value}`,
           cfg: {
             ...spec,
-            dragMeta: { kind: 'utility', value: spec.value, isAtTop: false },
+            dragMeta: { kind: "utility", value: spec.value, isAtTop: false },
             onContextMenu: (e) => openUtilityContextMenu(e, spec, bottomUtilityValues, false),
           },
         });
       }
       if (bottomUtilityValues.length > 0) {
         bottomSpecs.push({
-          kind: 'divider',
-          railKey: 'div:wf',
-          className: 't3-rail-divider t3-rail-divider--tight',
+          kind: "divider",
+          railKey: "div:wf",
+          className: "t3-rail-divider t3-rail-divider--tight",
         });
       }
-      const wfTipSub = wfSummary.activeCount > 0 ? `${wfSummary.activeCount} 运行中` : '';
+      const wfTipSub = wfSummary.activeCount > 0 ? `${wfSummary.activeCount} 运行中` : "";
       bottomSpecs.push({
-        kind: 'button',
-        railKey: 'btn:__workflow_fixed__',
+        kind: "button",
+        railKey: "btn:__workflow_fixed__",
         cfg: {
-          value: '__workflow_fixed__',
-          label: '工作流',
-          shortLabel: '工作流',
-          ariaLabel: `工作流${wfSummary.activeCount > 0 ? `，${wfSummary.activeCount} 个活跃` : ''}`,
-          tipTitle: '工作流',
+          value: "__workflow_fixed__",
+          label: "工作流",
+          shortLabel: "工作流",
+          ariaLabel: `工作流${wfSummary.activeCount > 0 ? `，${wfSummary.activeCount} 个活跃` : ""}`,
+          tipTitle: "工作流",
           tipSub: wfTipSub,
           compact: true,
           utility: true,
           popoverOpen: wfSummary.open,
-          iconKey: 'svg:workflow',
-          iconSvg: svgIcon('workflow', 16),
+          iconKey: "svg:workflow",
+          iconSvg: svgIcon("workflow", 16),
           badgeCount: wfSummary.activeCount,
           badgeRunning: wfSummary.activeCount > 0,
           onClick: (_e, btnEl) => {
@@ -6466,15 +7073,15 @@
             closeExportPopover();
             closeRailContextMenu();
             const hub = window.__t3mWorkflowHub;
-            if (hub && typeof hub.toggle === 'function') {
+            if (hub && typeof hub.toggle === "function") {
               hub.toggle(btnEl);
             } else {
               const mobileCloseTrigger = document.querySelector(
-                '[data-slot="sidebar"][data-mobile="true"][data-open] [data-sidebar="trigger"]'
+                '[data-slot="sidebar"][data-mobile="true"][data-open] [data-sidebar="trigger"]',
               );
               mobileCloseTrigger?.click();
               const router = findTanStackRouter();
-              if (router) void router.navigate({ to: '/workflows' });
+              if (router) void router.navigate({ to: "/workflows" });
             }
           },
           onContextMenu: (e) => {
@@ -6485,14 +7092,12 @@
       });
 
       patchRailZone(topBox, topSpecs);
-      patchRailZone(favBox, favSpecs);
       patchRailZone(bottomBox, bottomSpecs);
-      patchRailZone(scrollBox, scrollSpecs);
     }
 
     function dismissPopoversIfModalOrRouteCovered() {
       if (activeRailDrag && isBlockingModalOpen()) {
-        if (typeof activeRailDrag.cancel === 'function') activeRailDrag.cancel(false);
+        if (typeof activeRailDrag.cancel === "function") activeRailDrag.cancel(false);
         else cleanupRailDragVisuals();
       }
       if (!anyFloatingPopoverOpen()) return;
@@ -6520,7 +7125,7 @@
         streamingBadgeTimer = 0;
       }
       const allRows = document.querySelectorAll(
-        '[data-timeline-row-kind="turn-fold"], [data-timeline-row-kind="working"]'
+        '[data-timeline-row-kind="turn-fold"], [data-timeline-row-kind="working"]',
       );
       if (!allRows.length) return;
 
@@ -6542,18 +7147,18 @@
         let needsStreamingRefresh = false;
         for (let i = 0; i < rows.length; i++) {
           const row = rows[i];
-          const hasPill = Boolean(row.querySelector('.t3-turn-usage-pill'));
-          if (row.getAttribute('data-timeline-row-kind') === 'working') {
+          const hasPill = Boolean(row.querySelector(".t3-turn-usage-pill"));
+          if (row.getAttribute("data-timeline-row-kind") === "working") {
             if (!hasPill) needsInitialMount = true;
             else needsStreamingRefresh = true;
             continue;
           }
-          const rawAttr = row.getAttribute('data-timeline-row-id') || '';
-          const runId = rawAttr.startsWith('turn-fold:') ? rawAttr.slice('turn-fold:'.length) : '';
+          const rawAttr = row.getAttribute("data-timeline-row-id") || "";
+          const runId = rawAttr.startsWith("turn-fold:") ? rawAttr.slice("turn-fold:".length) : "";
           if (!runId) continue;
-          if (!hasPill || row.getAttribute('data-t3-badge-sig') !== runId) {
+          if (!hasPill || row.getAttribute("data-t3-badge-sig") !== runId) {
             needsInitialMount = true;
-          } else if (row.getAttribute('data-t3-badge-done') !== '1') {
+          } else if (row.getAttribute("data-t3-badge-done") !== "1") {
             needsStreamingRefresh = true;
           }
         }
@@ -6565,7 +7170,7 @@
             if (!streamingBadgeTimer) {
               streamingBadgeTimer = window.setTimeout(
                 () => renderTimelineBadges(true),
-                Math.max(16, 200 - elapsed)
+                Math.max(16, 200 - elapsed),
               );
             }
             continue;
@@ -6579,67 +7184,69 @@
 
         for (let i = 0; i < rows.length; i++) {
           const row = rows[i];
-          const kind = row.getAttribute('data-timeline-row-kind');
-          if (kind === 'turn-fold') {
-            const rawAttr = row.getAttribute('data-timeline-row-id') || '';
-            const runId = rawAttr.startsWith('turn-fold:') ? rawAttr.slice('turn-fold:'.length) : null;
+          const kind = row.getAttribute("data-timeline-row-kind");
+          if (kind === "turn-fold") {
+            const rawAttr = row.getAttribute("data-timeline-row-id") || "";
+            const runId = rawAttr.startsWith("turn-fold:")
+              ? rawAttr.slice("turn-fold:".length)
+              : null;
             if (!runId) continue;
-            let pill = row.querySelector('.t3-turn-usage-pill');
+            let pill = row.querySelector(".t3-turn-usage-pill");
             if (
               pill &&
-              row.getAttribute('data-t3-badge-sig') === runId &&
-              row.getAttribute('data-t3-badge-done') === '1'
+              row.getAttribute("data-t3-badge-sig") === runId &&
+              row.getAttribute("data-t3-badge-done") === "1"
             ) {
               continue;
             }
             const info = buildTurnFoldBadge(projection, runId);
             if (!info) continue;
-            const btn = row.querySelector('button');
+            const btn = row.querySelector("button");
             if (!btn || !btn.parentElement) continue;
             if (!pill) {
-              pill = document.createElement('span');
-              pill.className = 't3-turn-usage-pill';
-              pill.setAttribute('data-quota-ui-managed', 'true');
-              btn.insertAdjacentElement('afterend', pill);
+              pill = document.createElement("span");
+              pill.className = "t3-turn-usage-pill";
+              pill.setAttribute("data-quota-ui-managed", "true");
+              btn.insertAdjacentElement("afterend", pill);
             }
             if (pill.textContent !== info.short) {
               pill.textContent = info.short;
               if (info.usage) {
                 const detail = [
                   info.usage.inputTokens != null
-                    ? '总输入: ' + info.usage.inputTokens.toLocaleString() + ' tok'
+                    ? "总输入: " + info.usage.inputTokens.toLocaleString() + " tok"
                     : null,
                   info.usage.cachedInputTokens != null
-                    ? '缓存命中: ' + info.usage.cachedInputTokens.toLocaleString() + ' tok'
+                    ? "缓存命中: " + info.usage.cachedInputTokens.toLocaleString() + " tok"
                     : null,
                   info.usage.outputTokens != null
-                    ? '总输出: ' + info.usage.outputTokens.toLocaleString() + ' tok'
+                    ? "总输出: " + info.usage.outputTokens.toLocaleString() + " tok"
                     : null,
                   info.usage.reasoningTokens != null
-                    ? '思考消耗: ' + info.usage.reasoningTokens.toLocaleString() + ' tok'
+                    ? "思考消耗: " + info.usage.reasoningTokens.toLocaleString() + " tok"
                     : null,
                 ]
                   .filter(Boolean)
-                  .join(' | ');
+                  .join(" | ");
                 if (detail) pill.title = detail;
               }
             }
-            row.setAttribute('data-t3-badge-sig', runId);
-            if (info.run?.status === 'completed' && info.usage?.outputTokens != null) {
-              row.setAttribute('data-t3-badge-done', '1');
+            row.setAttribute("data-t3-badge-sig", runId);
+            if (info.run?.status === "completed" && info.usage?.outputTokens != null) {
+              row.setAttribute("data-t3-badge-done", "1");
             } else {
-              row.removeAttribute('data-t3-badge-done');
+              row.removeAttribute("data-t3-badge-done");
             }
-          } else if (kind === 'working') {
+          } else if (kind === "working") {
             const text = buildWorkingBadge(projection, latestRunId);
             if (!text) continue;
-            const host = row.querySelector('.flex.items-baseline') || row.firstElementChild;
+            const host = row.querySelector(".flex.items-baseline") || row.firstElementChild;
             if (!host) continue;
-            let pill = row.querySelector('.t3-turn-usage-pill');
+            let pill = row.querySelector(".t3-turn-usage-pill");
             if (!pill) {
-              pill = document.createElement('span');
-              pill.className = 't3-turn-usage-pill';
-              pill.setAttribute('data-quota-ui-managed', 'true');
+              pill = document.createElement("span");
+              pill.className = "t3-turn-usage-pill";
+              pill.setAttribute("data-quota-ui-managed", "true");
               host.appendChild(pill);
             }
             if (pill.textContent !== text) pill.textContent = text;
@@ -6656,15 +7263,16 @@
 
       // Reorder Web Context Menu ("按 xx 筛选" -> DOM #1)
       document.querySelectorAll('[data-context-menu="true"] > div').forEach((menuInner) => {
-        if (menuInner.dataset.filterPinned === '1') return;
+        if (menuInner.dataset.filterPinned === "1") return;
         const filterBtn = [...menuInner.querySelectorAll(':scope > button[role="menuitem"]')].find(
-          (btn) => btn.querySelector('svg path[d^="M20 10a1 1 0 0 0 1-1V6"]')
+          (btn) => btn.querySelector('svg path[d^="M20 10a1 1 0 0 0 1-1V6"]'),
         );
         if (filterBtn && menuInner.firstElementChild !== filterBtn) {
-          menuInner.dataset.filterPinned = '1';
-          const sep = document.createElement('div');
-          sep.setAttribute('role', 'separator');
-          sep.style.cssText = 'height:1px;margin:0.25rem 0.5rem;background:var(--contrast-border, var(--border));';
+          menuInner.dataset.filterPinned = "1";
+          const sep = document.createElement("div");
+          sep.setAttribute("role", "separator");
+          sep.style.cssText =
+            "height:1px;margin:0.25rem 0.5rem;background:var(--contrast-border, var(--border));";
           menuInner.prepend(sep);
           menuInner.prepend(filterBtn);
         }
@@ -6695,11 +7303,11 @@
       const el = node.nodeType === 1 ? node : node.parentElement;
       return Boolean(
         el &&
-          typeof el.closest === 'function' &&
-          (el.closest('[data-quota-ui-managed="true"]') ||
-            el.closest('[data-slot="tooltip-positioner"]') ||
-            el.closest('[data-slot="popover-positioner"]') ||
-            el.closest('[data-t3m-feature="t3m-sidebar"]'))
+        typeof el.closest === "function" &&
+        (el.closest('[data-quota-ui-managed="true"]') ||
+          el.closest('[data-slot="tooltip-positioner"]') ||
+          el.closest('[data-slot="popover-positioner"]') ||
+          el.closest('[data-t3m-feature="t3m-sidebar"]')),
       );
     };
 
@@ -6708,9 +7316,9 @@
       const el = node.nodeType === 1 ? node : node.parentElement;
       return Boolean(
         el &&
-          typeof el.closest === 'function' &&
-          (el.closest('[data-timeline-root="true"]') ||
-            el.closest('[data-assistant-citation-viewport="true"]'))
+        typeof el.closest === "function" &&
+        (el.closest('[data-timeline-root="true"]') ||
+          el.closest('[data-assistant-citation-viewport="true"]')),
       );
     };
 
@@ -6720,25 +7328,25 @@
       for (let i = 0; i < records.length; i++) {
         const rec = records[i];
         const target = rec.target;
-        if (rec.type === 'attributes') {
+        if (rec.type === "attributes") {
           if (target && target.nodeType === 1) {
-            const slot = target.getAttribute('data-slot') || '';
-            if (slot === 'sidebar') {
-              const isMob = target.getAttribute('data-mobile') === 'true';
+            const slot = target.getAttribute("data-slot") || "";
+            if (slot === "sidebar") {
+              const isMob = target.getAttribute("data-mobile") === "true";
               if (
-                (isMob && !target.hasAttribute('data-open')) ||
-                (!isMob && target.getAttribute('data-state') === 'collapsed')
+                (isMob && !target.hasAttribute("data-open")) ||
+                (!isMob && target.getAttribute("data-state") === "collapsed")
               ) {
                 closeAllFloatingPopovers();
               }
               sawNonManaged = true;
               needsFull = true;
             } else if (
-              target.hasAttribute('data-project-scope-popup') ||
-              slot === 'dialog-popup' ||
-              slot === 'alert-dialog-popup' ||
-              slot === 'command-dialog-popup' ||
-              slot === 'combobox-popup'
+              target.hasAttribute("data-project-scope-popup") ||
+              slot === "dialog-popup" ||
+              slot === "alert-dialog-popup" ||
+              slot === "command-dialog-popup" ||
+              slot === "combobox-popup"
             ) {
               dismissPopoversIfModalOrRouteCovered();
             }
@@ -6759,14 +7367,14 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['data-state', 'data-collapsible', 'data-open'],
+      attributeFilter: ["data-state", "data-collapsible", "data-open"],
     });
     renderAll();
     const initTimer = setTimeout(() => {
       renderAll();
     }, 500);
     const pollTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         renderAll();
       } else {
         checkTaskTransitions();
@@ -6774,7 +7382,7 @@
     }, 1200);
 
     const onVisChange = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         renderAll();
       }
     };
@@ -6782,7 +7390,7 @@
       dismissPopoversIfModalOrRouteCovered();
       renderProjectRail();
       checkTaskTransitions();
-      if (document.getElementById('t3-export-popover')?.getAttribute('data-open') === '1') {
+      if (document.getElementById("t3-export-popover")?.getAttribute("data-open") === "1") {
         renderExportPopoverContent();
       }
     };
@@ -6792,17 +7400,17 @@
         repositionOpenRailPopovers();
         return;
       }
-      const crossedMobileBreakpoint = (lastResizeWidth < 768) !== (curWidth < 768);
+      const crossedMobileBreakpoint = lastResizeWidth < 768 !== curWidth < 768;
       const widthDelta = Math.abs(curWidth - lastResizeWidth);
       const activeEl = document.activeElement;
       const focusInFloatingInput = Boolean(
         activeEl &&
-          (activeEl.tagName === 'INPUT' ||
-            activeEl.tagName === 'TEXTAREA' ||
-            activeEl.isContentEditable) &&
-          activeEl.closest?.(
-            '#t3-notif-popover, #t3-export-popover, #t3-fav-dialog, #t3-rail-ctx-menu, #t3-rail-ctx-submenu, [aria-label="工作流快捷总览"], [data-project-scope-popup="true"]'
-          )
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.isContentEditable) &&
+        activeEl.closest?.(
+          '#t3-notif-popover, #t3-export-popover, #t3-fav-dialog, #t3-rail-ctx-menu, #t3-rail-ctx-submenu, [aria-label="工作流快捷总览"], [data-project-scope-popup="true"]',
+        ),
       );
       if (crossedMobileBreakpoint || (widthDelta >= 24 && !focusInFloatingInput)) {
         lastResizeWidth = curWidth;
@@ -6823,7 +7431,7 @@
       cachedExportEnabled = null;
       invalidateRailSignatures();
       renderProjectRail();
-      if (document.getElementById('t3-export-popover')?.getAttribute('data-open') === '1') {
+      if (document.getElementById("t3-export-popover")?.getAttribute("data-open") === "1") {
         renderExportPopoverContent();
       }
     };
@@ -6849,12 +7457,12 @@
         cachedExportEnabled = null;
         onExportChanged();
       }
-      if (!ev || !ev.key || ev.key === 't3m:ack-attention:v1') {
+      if (!ev || !ev.key || ev.key === "t3m:ack-attention:v1") {
         cachedAckAttentionMap = null;
         ackCacheVer++;
         checkTaskTransitions();
       }
-      if (!ev || !ev.key || ev.key === 't3m:useOfficialSidebar') {
+      if (!ev || !ev.key || ev.key === "t3m:useOfficialSidebar") {
         invalidateRailSignatures();
         renderProjectRail();
       }
@@ -6864,7 +7472,8 @@
         ev.key === RAIL_ORDER_KEY ||
         ev.key === THREAD_FAVORITES_KEY ||
         ev.key === RAIL_UTILITY_ORDER_KEY ||
-        ev.key === RAIL_UTILITY_TOP_SET_KEY
+        ev.key === RAIL_UTILITY_TOP_SET_KEY ||
+        ev.key === RAIL_SECTION_COLLAPSE_KEY
       ) {
         if (!ev || !ev.key || ev.key === RAIL_ORDER_KEY) cachedRailOrder = null;
         if (!ev || !ev.key || ev.key === THREAD_FAVORITES_KEY) {
@@ -6873,13 +7482,14 @@
         }
         if (!ev || !ev.key || ev.key === RAIL_UTILITY_ORDER_KEY) cachedUtilityOrder = null;
         if (!ev || !ev.key || ev.key === RAIL_UTILITY_TOP_SET_KEY) cachedUtilityTopSet = null;
+        if (!ev || !ev.key || ev.key === RAIL_SECTION_COLLAPSE_KEY) cachedRailCollapse = null;
         invalidateRailSignatures();
         renderProjectRail();
       }
     };
     const onRevealRailProject = (ev) => {
       const targetKey = ev?.detail?.projectKey;
-      if (typeof targetKey === 'string' && targetKey) {
+      if (typeof targetKey === "string" && targetKey) {
         requestAnimationFrame(() => revealRailProjectButton(targetKey));
       }
     };
@@ -6897,8 +7507,11 @@
     };
     const onPulseFavoriteRail = (ev) => {
       const folderId = ev?.detail?.folderId;
-      if (typeof folderId === 'string' && folderId) {
+      if (typeof folderId === "string" && folderId) {
         requestAnimationFrame(() => {
+          if (loadRailCollapseState().favs) {
+            setRailSectionCollapsed("favs", false);
+          }
           pulseRailButtonBySelector(`#t3-project-rail button[data-rail-value="fav:${folderId}"]`);
         });
       }
@@ -6907,22 +7520,22 @@
       invalidateRailSignatures();
       renderProjectRail();
     };
-    document.addEventListener('visibilitychange', onVisChange);
-    window.addEventListener('resize', onWindowResize);
-    window.addEventListener('hashchange', onRouteChange);
-    window.addEventListener('popstate', onRouteChange);
-    window.addEventListener('t3m:ack-attention-sync', onAckAttentionSync);
-    window.addEventListener('t3m:thread-export-changed', onExportChanged);
-    window.addEventListener('t3m:thread-export-prefs-changed', onExportChanged);
-    window.addEventListener('t3m:workflow-hub-state', onWorkflowHubState);
-    window.addEventListener('t3m:sidebar-bridge-sync', onSidebarBridgeSync);
-    window.addEventListener('t3m:sidebar-mode-change', onSidebarModeChange);
-    window.addEventListener('t3m:reveal-rail-project', onRevealRailProject);
-    window.addEventListener('t3m:thread-favorites-change', onFavoritesSync);
-    window.addEventListener('t3m:active-favorite-folder-change', onFavoritesSync);
-    window.addEventListener('t3m:open-favorite-editor', onOpenFavoriteEditor);
-    window.addEventListener('t3m:pulse-favorite-rail', onPulseFavoriteRail);
-    window.addEventListener('storage', onStorageSync);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("resize", onWindowResize);
+    window.addEventListener("hashchange", onRouteChange);
+    window.addEventListener("popstate", onRouteChange);
+    window.addEventListener("t3m:ack-attention-sync", onAckAttentionSync);
+    window.addEventListener("t3m:thread-export-changed", onExportChanged);
+    window.addEventListener("t3m:thread-export-prefs-changed", onExportChanged);
+    window.addEventListener("t3m:workflow-hub-state", onWorkflowHubState);
+    window.addEventListener("t3m:sidebar-bridge-sync", onSidebarBridgeSync);
+    window.addEventListener("t3m:sidebar-mode-change", onSidebarModeChange);
+    window.addEventListener("t3m:reveal-rail-project", onRevealRailProject);
+    window.addEventListener("t3m:thread-favorites-change", onFavoritesSync);
+    window.addEventListener("t3m:active-favorite-folder-change", onFavoritesSync);
+    window.addEventListener("t3m:open-favorite-editor", onOpenFavoriteEditor);
+    window.addEventListener("t3m:pulse-favorite-rail", onPulseFavoriteRail);
+    window.addEventListener("storage", onStorageSync);
 
     window.__T3_WEB_ENHANCER_CLEANUP__ = () => {
       obs.disconnect();
@@ -6930,33 +7543,33 @@
       clearInterval(pollTimer);
       if (streamingBadgeTimer) clearTimeout(streamingBadgeTimer);
       if (railLocateTimer) clearTimeout(railLocateTimer);
-      document.removeEventListener('visibilitychange', onVisChange);
-      window.removeEventListener('resize', onWindowResize);
-      window.removeEventListener('hashchange', onRouteChange);
-      window.removeEventListener('popstate', onRouteChange);
-      window.removeEventListener('t3m:ack-attention-sync', onAckAttentionSync);
-      window.removeEventListener('t3m:thread-export-changed', onExportChanged);
-      window.removeEventListener('t3m:thread-export-prefs-changed', onExportChanged);
-      window.removeEventListener('t3m:workflow-hub-state', onWorkflowHubState);
-      window.removeEventListener('t3m:sidebar-bridge-sync', onSidebarBridgeSync);
-      window.removeEventListener('t3m:sidebar-mode-change', onSidebarModeChange);
-      window.removeEventListener('t3m:reveal-rail-project', onRevealRailProject);
-      window.removeEventListener('t3m:thread-favorites-change', onFavoritesSync);
-      window.removeEventListener('t3m:active-favorite-folder-change', onFavoritesSync);
-      window.removeEventListener('t3m:open-favorite-editor', onOpenFavoriteEditor);
-      window.removeEventListener('t3m:pulse-favorite-rail', onPulseFavoriteRail);
-      window.removeEventListener('storage', onStorageSync);
-      document.removeEventListener('pointerdown', onDocPointerDown);
-      document.removeEventListener('keydown', onDocKeyDown);
+      document.removeEventListener("visibilitychange", onVisChange);
+      window.removeEventListener("resize", onWindowResize);
+      window.removeEventListener("hashchange", onRouteChange);
+      window.removeEventListener("popstate", onRouteChange);
+      window.removeEventListener("t3m:ack-attention-sync", onAckAttentionSync);
+      window.removeEventListener("t3m:thread-export-changed", onExportChanged);
+      window.removeEventListener("t3m:thread-export-prefs-changed", onExportChanged);
+      window.removeEventListener("t3m:workflow-hub-state", onWorkflowHubState);
+      window.removeEventListener("t3m:sidebar-bridge-sync", onSidebarBridgeSync);
+      window.removeEventListener("t3m:sidebar-mode-change", onSidebarModeChange);
+      window.removeEventListener("t3m:reveal-rail-project", onRevealRailProject);
+      window.removeEventListener("t3m:thread-favorites-change", onFavoritesSync);
+      window.removeEventListener("t3m:active-favorite-folder-change", onFavoritesSync);
+      window.removeEventListener("t3m:open-favorite-editor", onOpenFavoriteEditor);
+      window.removeEventListener("t3m:pulse-favorite-rail", onPulseFavoriteRail);
+      window.removeEventListener("storage", onStorageSync);
+      document.removeEventListener("pointerdown", onDocPointerDown);
+      document.removeEventListener("keydown", onDocKeyDown);
       if (rafId) cancelAnimationFrame(rafId);
       closeAllFloatingPopovers();
-      if (typeof activeRailDrag?.cancel === 'function') activeRailDrag.cancel(false);
+      if (typeof activeRailDrag?.cancel === "function") activeRailDrag.cancel(false);
       else cleanupRailDragVisuals();
     };
   };
 
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', initEnhancer, { once: true });
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", initEnhancer, { once: true });
   } else {
     initEnhancer();
   }

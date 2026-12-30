@@ -1,0 +1,256 @@
+/* ==========================================================================
+   T3M Sidebar Scheme 3 + Palette B (Nordic Glacier × Mint Teal × Cobalt)
+   Full-bleed tonal section bands + pixel-aligned curved tree-branch connectors.
+   ========================================================================== */
+
+:root {
+  --t3m-band-draft-bg: color-mix(in srgb, #0284c7 4.8%, var(--sidebar, #f5f5f7));
+  --t3m-band-draft-sep: rgba(15, 23, 42, 0.1);
+  --t3m-band-draft-branch: rgba(3, 105, 161, 0.3);
+  --t3m-band-draft-ico-fg: #0369a1;
+  --t3m-band-draft-ico-bg: rgba(2, 132, 199, 0.13);
+
+  --t3m-band-work-bg: color-mix(in srgb, #0d9488 6.5%, var(--sidebar, #f5f5f7));
+  --t3m-band-work-left: #0d9488;
+  --t3m-band-work-sep: rgba(13, 148, 136, 0.2);
+  --t3m-band-work-branch: rgba(13, 148, 136, 0.36);
+  --t3m-band-work-ico-fg: #0f766e;
+  --t3m-band-work-ico-bg: rgba(13, 148, 136, 0.14);
+
+  --t3m-band-pin-bg: color-mix(in srgb, #2563eb 6%, var(--sidebar, #f5f5f7));
+  --t3m-band-pin-left: #2563eb;
+  --t3m-band-pin-sep: rgba(37, 99, 235, 0.18);
+  --t3m-band-pin-branch: rgba(37, 99, 235, 0.34);
+  --t3m-band-pin-ico-fg: #1d4ed8;
+  --t3m-band-pin-ico-bg: rgba(37, 99, 235, 0.13);
+
+  --t3m-done-fg: #047857;
+  --t3m-done-bg: rgba(16, 185, 129, 0.15);
+}
+
+.dark {
+  --t3m-band-draft-bg: color-mix(in srgb, #bae6fd 5.5%, var(--sidebar, #0b0f17));
+  --t3m-band-draft-sep: rgba(148, 163, 184, 0.14);
+  --t3m-band-draft-branch: rgba(186, 230, 253, 0.28);
+  --t3m-band-draft-ico-fg: #bae6fd;
+  --t3m-band-draft-ico-bg: rgba(186, 230, 253, 0.14);
+
+  --t3m-band-work-bg: color-mix(in srgb, #14b8a6 8%, var(--sidebar, #0b0f17));
+  --t3m-band-work-left: #2dd4bf;
+  --t3m-band-work-sep: rgba(45, 212, 191, 0.19);
+  --t3m-band-work-branch: rgba(45, 212, 191, 0.38);
+  --t3m-band-work-ico-fg: #2dd4bf;
+  --t3m-band-work-ico-bg: rgba(45, 212, 191, 0.16);
+
+  --t3m-band-pin-bg: color-mix(in srgb, #3b82f6 8.5%, var(--sidebar, #0b0f17));
+  --t3m-band-pin-left: #60a5fa;
+  --t3m-band-pin-sep: rgba(96, 165, 250, 0.18);
+  --t3m-band-pin-branch: rgba(96, 165, 250, 0.36);
+  --t3m-band-pin-ico-fg: #60a5fa;
+  --t3m-band-pin-ico-bg: rgba(96, 165, 250, 0.16);
+
+  --t3m-done-fg: #34d399;
+  --t3m-done-bg: rgba(16, 185, 129, 0.15);
+}
+
+/* Full-bleed horizontal tonal bands on flat <li> list items (preserves @dnd-kit SortableContext) */
+li[data-t3m-band] {
+  position: relative;
+  margin-inline: calc(var(--sidebar-content-inset, 8px) * -1);
+  padding-inline: var(--sidebar-content-inset, 8px);
+  box-sizing: border-box;
+}
+
+li[data-t3m-band="draft"] {
+  background: var(--t3m-band-draft-bg);
+  --t3m-band-branch: var(--t3m-band-draft-branch);
+  --t3m-band-sep: var(--t3m-band-draft-sep);
+}
+
+li[data-t3m-band="working"] {
+  background: var(--t3m-band-work-bg);
+  box-shadow: inset 2px 0 0 0 var(--t3m-band-work-left);
+  --t3m-band-branch: var(--t3m-band-work-branch);
+  --t3m-band-sep: var(--t3m-band-work-sep);
+}
+
+li[data-t3m-band="pinned"] {
+  background: var(--t3m-band-pin-bg);
+  box-shadow: inset 2px 0 0 0 var(--t3m-band-pin-left);
+  --t3m-band-branch: var(--t3m-band-pin-branch);
+  --t3m-band-sep: var(--t3m-band-pin-sep);
+}
+
+/* Fuse consecutive <li> items inside the same band across ul.gap-px (1px flex gap) */
+li[data-t3m-band="draft"] + li[data-t3m-band="draft"],
+li[data-t3m-band="working"] + li[data-t3m-band="working"],
+li[data-t3m-band="pinned"] + li[data-t3m-band="pinned"] {
+  margin-top: -1px;
+}
+
+/* Collapse zero-height drag boundary between pinned header and pinned rows so no 2px seam appears */
+li[data-t3m-band="pinned"] + li[data-testid="sidebar-pinned-header"].h-0 {
+  margin-top: -1px;
+  margin-bottom: -1px;
+}
+
+/* Band top/bottom structural breathing & hairline divider */
+li[data-t3m-band-head="1"] {
+  padding-top: 3px;
+}
+
+li[data-t3m-band-end="1"] {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--t3m-band-sep, var(--sidebar-border));
+}
+
+li[data-t3m-band-head="1"][data-t3m-band-end="1"] {
+  padding-bottom: 4px;
+}
+
+/* Tree-branch child indentation & pixel-aligned curved ├ / └ connectors under chevron center */
+li[data-t3m-tree-child="1"] {
+  padding-inline-start: calc(var(--sidebar-content-inset, 8px) + 22px);
+}
+
+li[data-t3m-tree-child="1"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--sidebar-content-inset, 8px) + 12px);
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--t3m-band-branch, rgba(148, 163, 184, 0.28));
+  pointer-events: none;
+}
+
+li[data-t3m-tree-child="1"][data-t3m-tree-last="1"]::before {
+  bottom: auto;
+  height: calc(50% + 2px);
+  width: 8px;
+  background: transparent;
+  border-inline-start: 1px solid var(--t3m-band-branch, rgba(148, 163, 184, 0.28));
+  border-bottom: 1px solid var(--t3m-band-branch, rgba(148, 163, 184, 0.28));
+  border-end-start-radius: 6px;
+}
+
+li[data-t3m-tree-child="1"]:not([data-t3m-tree-last="1"])::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--sidebar-content-inset, 8px) + 12px);
+  top: calc(50% - 6px);
+  width: 8px;
+  height: 7px;
+  border-inline-start: 1px solid var(--t3m-band-branch, rgba(148, 163, 184, 0.28));
+  border-bottom: 1px solid var(--t3m-band-branch, rgba(148, 163, 184, 0.28));
+  border-end-start-radius: 5px;
+  pointer-events: none;
+}
+
+/* Lifted drag cards detach cleanly from the band background and tree lines */
+li[data-t3m-dragging="1"] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-bottom-color: transparent !important;
+}
+li[data-t3m-dragging="1"]::before,
+li[data-t3m-dragging="1"]::after {
+  display: none !important;
+}
+
+/* Unified Band Header Button (待编辑 / 工作中 / 置顶) */
+[data-t3m-el="band-hd"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sidebar-foreground);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition:
+    background-color 140ms ease,
+    transform 90ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-t3m-el="band-hd"]:hover {
+  background: var(--sidebar-row-hover);
+}
+[data-t3m-el="band-hd"]:active {
+  transform: scale(0.985);
+}
+[data-t3m-el="band-hd"]:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+[data-t3m-el="band-ico"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5.5px;
+  flex-shrink: 0;
+}
+[data-t3m-el="band-ico"][data-t3m-tone="draft"] {
+  color: var(--t3m-band-draft-ico-fg);
+  background: var(--t3m-band-draft-ico-bg);
+}
+[data-t3m-el="band-ico"][data-t3m-tone="working"] {
+  color: var(--t3m-band-work-ico-fg);
+  background: var(--t3m-band-work-ico-bg);
+}
+[data-t3m-el="band-ico"][data-t3m-tone="pinned"] {
+  color: var(--t3m-band-pin-ico-fg);
+  background: var(--t3m-band-pin-ico-bg);
+}
+
+[data-t3m-el="draft-tag"] {
+  color: var(--t3m-band-draft-ico-fg);
+}
+
+/* Subtle "最近" separator above regular bare-rail threads (auto-shown only when a top band precedes it) */
+li[data-t3m-recent-sep="1"] {
+  display: none;
+}
+li[data-t3m-band] ~ li[data-t3m-recent-sep="1"] {
+  display: block;
+}
+[data-t3m-el="recent-sep"] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 6px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--sidebar-muted-foreground);
+  user-select: none;
+}
+[data-t3m-el="recent-sep"]::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--sidebar-border) 72%, transparent);
+}
+
+/* Crisp emerald "✓ 已完成" pill for completed threads held/parked in 工作中 */
+[data-t3m-el="done-pill"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 17px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--t3m-done-fg);
+  background: var(--t3m-done-bg);
+}

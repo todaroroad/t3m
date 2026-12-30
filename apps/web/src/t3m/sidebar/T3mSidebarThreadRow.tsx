@@ -972,6 +972,9 @@ type SidebarThreadRowProps = {
   hideFavoriteFolderId?: string | null | undefined;
   rowSlotId?: string | undefined;
   isPrimarySlot?: boolean | undefined;
+  t3mBand?: "draft" | "working" | "pinned" | undefined;
+  t3mTreeLast?: boolean | undefined;
+  t3mShowDonePill?: boolean | undefined;
   /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
   preview?: boolean | undefined;
 };
@@ -1795,10 +1798,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </SharedTooltipTrigger>
     ) : null;
   // The status takes the time's place, wherever the layout puts the time.
+  const showWorkingDonePill =
+    props.t3mShowDonePill === true && !pendingSync && !topStatus && status === "ready";
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
   ) : topStatus ? (
     <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
+  ) : showWorkingDonePill ? (
+    <span data-t3m-el="done-pill" data-testid="sidebar-working-done-pill">
+      <CheckIcon aria-hidden className="size-2.5 stroke-[2.8]" />
+      <span>已完成</span>
+    </span>
   ) : null;
   const itemNode = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
@@ -2381,6 +2391,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <li
       data-thread-item={props.rowSlotId ? undefined : threadKey}
       data-sidebar-section={props.section}
+      data-t3m-band={props.t3mBand}
+      data-t3m-tree-child={props.t3mBand ? "1" : undefined}
+      data-t3m-tree-last={props.t3mBand && props.t3mTreeLast ? "1" : undefined}
+      data-t3m-band-end={props.t3mBand && props.t3mTreeLast ? "1" : undefined}
+      data-t3m-dragging={sortable?.isDragging ? "1" : undefined}
       {...sortableRootProps}
       {...(fileDropHandlers ?? {})}
       // The hints are the rendered heights inside py-0.5. Revealing the open thread measures rows

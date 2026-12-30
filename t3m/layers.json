@@ -171,7 +171,8 @@
       "files": [
         "apps/web/src/components/ui/combobox.tsx",
         "apps/web/src/lib/chunkReloadGuard.ts",
-        "apps/web/src/lib/chunkReloadGuard.test.ts"
+        "apps/web/src/lib/chunkReloadGuard.test.ts",
+        "apps/web/src/modelSelection.test.ts"
       ]
     }
   ]

@@ -30,6 +30,7 @@ import {
   setAssistantResponseCollapsed,
   useThreadResponseCollapseState,
 } from "../../t3m/sidebar/t3mSidebarUiState";
+import { shouldShowTopAssistantCollapseButton } from "../../t3m/chat/responseCollapse.logic";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
@@ -133,10 +134,14 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
     <>
       <div className="relative min-w-0 px-1 py-0.5">
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
-        {hasCollapsibleText && !isCollapsed ? (
+        {hasCollapsibleText &&
+        !isCollapsed &&
+        !isActivelyStreaming &&
+        shouldShowTopAssistantCollapseButton(text) ? (
           <div className="mb-1 flex items-center gap-2 select-none">
             <button
               type="button"
+              data-assistant-collapse-top="true"
               onClick={() => setAssistantResponseCollapsed(collapseThreadKey, row.message.id, true)}
               title="折叠收起这条回答"
               className="inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border border-border/55 bg-muted/30 px-1.5 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-muted/65 hover:text-foreground active:scale-[0.98]"
@@ -209,17 +214,17 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
                     git: () =>
                       agentGitDirectories(items, reply, markdownCwd, [markdownCwd, ...visited]),
                     worked: [
-                    () => visited,
-                    async () =>
-                      agentDelegateWorktrees(
-                        items,
-                        reply,
-                        [markdownCwd, ...visited],
-                        await readEnvironmentThreadsWithFamily(
-                          threadRef.environmentId,
-                          reply.sourceThreadId,
+                      () => visited,
+                      async () =>
+                        agentDelegateWorktrees(
+                          items,
+                          reply,
+                          [markdownCwd, ...visited],
+                          await readEnvironmentThreadsWithFamily(
+                            threadRef.environmentId,
+                            reply.sourceThreadId,
+                          ),
                         ),
-                      ),
                     ],
                   };
                 }}
@@ -237,21 +242,6 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             </AssistantCitationSource>
           </div>
         )}
-        {!isCollapsed && !row.showAssistantMeta && !isActivelyStreaming && hasCollapsibleText ? (
-          <div className="mt-1.5 flex items-center select-none">
-            <button
-              type="button"
-              onClick={() =>
-                toggleAssistantCollapseFromBottom(collapseThreadKey, row.message.id, true)
-              }
-              title="折叠收起这条回答"
-              className="inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border border-border/55 bg-muted/30 px-1.5 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-muted/65 hover:text-foreground active:scale-[0.98]"
-            >
-              <ChevronUpIcon className="size-3 shrink-0" aria-hidden />
-              <span>收起回答</span>
-            </button>
-          </div>
-        ) : null}
         {!row.showAssistantMeta &&
         !row.assistantMetaBelow &&
         row.projectedItem?.item.status === "interrupted" ? (
@@ -266,6 +256,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             message={row.message}
             showCopyButton={row.showAssistantCopyButton}
             copyStreaming={row.assistantCopyStreaming}
+            hideExpandWhenCollapsed
           />
         ) : null}
       </div>
@@ -405,6 +396,7 @@ function AssistantMessageMeta({
   showCopyButton,
   copyStreaming,
   alwaysVisible = false,
+  hideExpandWhenCollapsed = false,
 }: {
   className?: string;
   projectedItem?: Extract<TimelineRow, { kind: "message" }>["projectedItem"];
@@ -412,6 +404,7 @@ function AssistantMessageMeta({
   showCopyButton: boolean;
   copyStreaming: boolean;
   alwaysVisible?: boolean;
+  hideExpandWhenCollapsed?: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
   const m = useMessages();
@@ -471,9 +464,12 @@ function AssistantMessageMeta({
           {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
         </SharedTooltipTrigger>
       )}
-      {!message.streaming && hasMetaCollapsibleText ? (
+      {!message.streaming &&
+      hasMetaCollapsibleText &&
+      !(hideExpandWhenCollapsed && isMetaCollapsed) ? (
         <button
           type="button"
+          data-assistant-collapse-meta="true"
           onClick={() =>
             toggleAssistantCollapseFromBottom(collapseThreadKey, message.id, !isMetaCollapsed)
           }

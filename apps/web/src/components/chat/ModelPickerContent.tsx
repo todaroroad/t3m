@@ -113,6 +113,63 @@ export function resolveModelPickerSelectedModel(input: {
   return input.options.find((option) => option.slug === input.model);
 }
 
+export function resolveInitialModelPickerInstance(input: {
+  readonly lockedProvider: ProviderDriverKind | null;
+  readonly activeInstanceId: ProviderInstanceId;
+  readonly activeModelSlug: string;
+  readonly selectedModels?: ReadonlyArray<{ instanceId: ProviderInstanceId; model: string }>;
+  readonly activeInstanceHasSelectableUnavailableModel: boolean;
+  readonly activeInstanceNeedsSetup: boolean;
+  readonly favorites: ReadonlyArray<{ provider: ProviderInstanceId; model: string }>;
+  readonly instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<ModelEsque>>;
+}): ProviderInstanceId | "favorites" {
+  if (
+    input.lockedProvider !== null ||
+    input.activeInstanceHasSelectableUnavailableModel ||
+    input.activeInstanceNeedsSetup
+  ) {
+    return input.activeInstanceId;
+  }
+  const isPickableFavorite = (instanceId: ProviderInstanceId, modelSlug: string): boolean => {
+    if (!modelSlug) return false;
+    return input.favorites.some((favorite) => {
+      if (favorite.provider !== instanceId || favorite.model !== modelSlug) {
+        return false;
+      }
+      const entry = input.instanceEntries.find((candidate) => candidate.instanceId === instanceId);
+      return (
+        entry !== undefined &&
+        (input.modelOptionsByInstance.get(instanceId) ?? []).some(
+          (option) =>
+            option.slug === favorite.model &&
+            shouldIncludeModelPickerOption({
+              entry,
+              option,
+              activeInstanceId: input.activeInstanceId,
+              activeModel: input.activeModelSlug,
+            }),
+        )
+      );
+    });
+  };
+  const openOnFavorites =
+    input.selectedModels && input.selectedModels.length > 0
+      ? input.selectedModels.every((selection) => {
+          const entry = input.instanceEntries.find(
+            (candidate) => candidate.instanceId === selection.instanceId,
+          );
+          const resolved = resolveModelPickerSelectedModel({
+            driverKind: entry?.driverKind,
+            model: selection.model,
+            options: input.modelOptionsByInstance.get(selection.instanceId) ?? [],
+          });
+          return isPickableFavorite(selection.instanceId, resolved?.slug ?? selection.model);
+        })
+      : isPickableFavorite(input.activeInstanceId, input.activeModelSlug);
+  return openOnFavorites ? "favorites" : input.activeInstanceId;
+}
+
 function shouldIncludeModelPickerOption(input: {
   readonly entry: ProviderInstanceEntry;
   readonly option: ModelEsque;
@@ -443,33 +500,28 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       modelOptionsByInstance.get(props.activeInstanceId) ?? [],
     );
   const [selectedInstanceId, setSelectedInstanceId] = useState<ProviderInstanceId | "favorites">(
-    () => {
-      if (
-        props.lockedProvider !== null ||
-        activeInstanceHasSelectableUnavailableModel ||
-        activeInstanceNeedsSetup
-      ) {
-        return props.activeInstanceId;
-      }
-      const hasPickableFavorite = favorites.some((favorite) => {
-        const entry = instanceEntries.find((entry) => entry.instanceId === favorite.provider);
-        return (
-          entry !== undefined &&
-          (modelOptionsByInstance.get(favorite.provider) ?? []).some(
-            (option) =>
-              option.slug === favorite.model &&
-              shouldIncludeModelPickerOption({
-                entry,
-                option,
-                activeInstanceId: props.activeInstanceId,
-                activeModel: activeModelSlug,
-              }),
-          )
-        );
-      });
-      return hasPickableFavorite ? "favorites" : props.activeInstanceId;
-    },
+    () =>
+      resolveInitialModelPickerInstance({
+        lockedProvider: props.lockedProvider,
+        activeInstanceId: props.activeInstanceId,
+        activeModelSlug,
+        ...(props.selectedModels !== undefined ? { selectedModels: props.selectedModels } : {}),
+        activeInstanceHasSelectableUnavailableModel,
+        activeInstanceNeedsSetup,
+        favorites,
+        instanceEntries,
+        modelOptionsByInstance,
+      }),
   );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the active provider rail button into view without mutating React state
+  useLayoutEffect(() => {
+    const sidebar = pickerContentRef.current?.querySelector("[data-model-picker-sidebar]");
+    if (!sidebar) return;
+    const selectedItem = Array.from(
+      sidebar.querySelectorAll<HTMLElement>("[data-model-picker-provider]"),
+    ).find((item) => item.dataset.modelPickerProvider === selectedInstanceId);
+    selectedItem?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedInstanceId]);
   const { scanning: workspaceModelsScanning } = useProviderWorkspaceSnapshotRefresh({
     environmentId: props.environmentId,
     gitCwd: props.workspaceCwd ?? null,

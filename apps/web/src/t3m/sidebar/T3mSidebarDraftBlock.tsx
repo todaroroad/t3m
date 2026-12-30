@@ -12,7 +12,7 @@ import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitation
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { SquarePenIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   memo,
   useState,
@@ -44,12 +44,8 @@ import {
   JumpHintBadge,
   sidebarCardHeightRem,
 } from "./T3mSidebarThreadRow";
-import { CollapsibleSectionHeader } from "../../components/ui/collapsible-section-header";
 import { SharedTooltipTrigger } from "../../components/ui/shared-tooltip";
-import {
-  togglePendingEditsCollapsed,
-  usePendingEditsCollapsed,
-} from "./t3mSidebarUiState";
+import { togglePendingEditsCollapsed, usePendingEditsCollapsed } from "./t3mSidebarUiState";
 import {
   resolveSidebarRowLines,
   type SidebarRowLayout,
@@ -251,6 +247,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
     source: ContextMenuSource,
   ) => void;
   onFileDrop: (draftId: DraftId, files: File[]) => void;
+  isLastInBand?: boolean | undefined;
 }) {
   const { draftId, onContextMenu, onDiscard, onFileDrop, onNavigate } = props;
   const gt = useGT();
@@ -290,7 +287,13 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
     onDiscard(draftId);
   };
   return (
-    <li className="list-none py-0.5">
+    <li
+      data-t3m-band="draft"
+      data-t3m-tree-child="1"
+      data-t3m-tree-last={props.isLastInBand ? "1" : undefined}
+      data-t3m-band-end={props.isLastInBand ? "1" : undefined}
+      className="list-none py-0.5"
+    >
       <div
         role="button"
         tabIndex={0}
@@ -356,7 +359,9 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                 {props.projectDisplayName ?? "新草稿"}
               </span>
             )}
-            <span className="shrink-0 text-[11px] font-medium text-amber-400/90">新草稿</span>
+            <span data-t3m-el="draft-tag" className="shrink-0 text-2xs font-medium">
+              新草稿
+            </span>
             <span
               className={cn(
                 "ml-1 flex h-5 min-w-5 shrink-0 items-center justify-end",
@@ -412,6 +417,7 @@ const SidebarPendingThreadDraftRow = memo(function SidebarPendingThreadDraftRow(
         source: ContextMenuSource,
       ) => void)
     | undefined;
+  isLastInBand?: boolean | undefined;
 }) {
   const { thread, onNavigateToThread, onContextMenu } = props;
   const gt = useGT();
@@ -421,7 +427,13 @@ const SidebarPendingThreadDraftRow = memo(function SidebarPendingThreadDraftRow(
   const titleText = thread.title.trim() || "未命名会话";
 
   return (
-    <li className="list-none py-0.5">
+    <li
+      data-t3m-band="draft"
+      data-t3m-tree-child="1"
+      data-t3m-tree-last={props.isLastInBand ? "1" : undefined}
+      data-t3m-band-end={props.isLastInBand ? "1" : undefined}
+      className="list-none py-0.5"
+    >
       <div
         role="button"
         tabIndex={0}
@@ -588,7 +600,9 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   isProjectScoped?: boolean | undefined;
   headerAction?: ReactNode | undefined;
   onNavigateToThread?: ((ref: ScopedThreadRef) => void) | undefined;
-  renderPendingThreadRow?: ((thread: EnvironmentThreadShell) => ReactNode) | undefined;
+  renderPendingThreadRow?:
+    | ((thread: EnvironmentThreadShell, isLastInBand: boolean) => ReactNode)
+    | undefined;
   onThreadContextMenu?:
     | ((
         ref: ScopedThreadRef,
@@ -693,26 +707,41 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   }
   const cardHeight = props.layout ? `${draftCardHeightRem(props.layout)}rem` : undefined;
   const headerButton = (
-    <CollapsibleSectionHeader
+    <button
+      type="button"
+      data-t3m-el="band-hd"
       data-sidebar-row="shelf:pending-edits"
-      onClick={togglePendingEditsCollapsed}
-      expanded={!collapsed}
-      tone="muted"
       data-testid="sidebar-pending-edits-toggle"
-      accessory={<span className="font-normal tabular-nums">{totalCount}</span>}
+      aria-expanded={!collapsed}
+      onClick={togglePendingEditsCollapsed}
     >
-      <span className="inline-flex items-center gap-1.5">
-        <SquarePenIcon aria-hidden className="size-3.5 shrink-0 text-amber-400/90" />
-        <span>待编辑</span>
+      <ChevronDownIcon
+        aria-hidden
+        className={cn(
+          "size-3 shrink-0 text-sidebar-muted-foreground transition-transform duration-150",
+          collapsed && "-rotate-90",
+        )}
+      />
+      <span data-t3m-el="band-ico" data-t3m-tone="draft">
+        <SquarePenIcon aria-hidden className="size-3" />
       </span>
-    </CollapsibleSectionHeader>
+      <span className="min-w-0 flex-1 truncate text-xs font-semibold">待编辑</span>
+      <span className="shrink-0 text-2xs font-semibold text-sidebar-muted-foreground tabular-nums">
+        {totalCount}
+      </span>
+    </button>
   );
 
   return (
     <>
-      <li className="relative mx-0.5 h-8 list-none">
+      <li
+        data-t3m-band="draft"
+        data-t3m-band-head="1"
+        data-t3m-band-end={collapsed ? "1" : undefined}
+        className="relative list-none select-none"
+      >
         {props.headerAction ? (
-          <div className="flex h-8 items-center gap-1">
+          <div className="flex h-7 items-center gap-1">
             <div className="min-w-0 flex-1">{headerButton}</div>
             <div className="shrink-0">{props.headerAction}</div>
           </div>
@@ -722,8 +751,9 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
       </li>
       {!collapsed ? (
         <>
-          {drafts.map(({ composer, draftId, session }) => {
+          {drafts.map(({ composer, draftId, session }, draftIndex) => {
             const projectKey = `${session.environmentId}:${session.projectId}`;
+            const isLastInBand = pendingThreads.length === 0 && draftIndex === drafts.length - 1;
             return (
               <SidebarDraftRow
                 onFileDrop={props.onFileDropDraft}
@@ -745,6 +775,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
                 isProjectScoped={props.isProjectScoped ?? false}
                 jumpLabel={props.jumpLabelByDraftId?.get(draftId) ?? null}
                 cardHeight={cardHeight}
+                isLastInBand={isLastInBand}
                 onNavigate={props.onNavigateToDraft}
                 onDiscard={discardComposerDraft}
                 onProjectClick={props.onProjectClick}
@@ -752,9 +783,10 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
               />
             );
           })}
-          {pendingThreads.map(({ thread, composer }) => {
+          {pendingThreads.map(({ thread, composer }, pendingIndex) => {
+            const isLastInBand = pendingIndex === pendingThreads.length - 1;
             if (props.renderPendingThreadRow) {
-              return props.renderPendingThreadRow(thread);
+              return props.renderPendingThreadRow(thread, isLastInBand);
             }
             const projectKey = `${thread.environmentId}:${thread.projectId}`;
             const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
@@ -770,6 +802,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
                 projectDisplayName={props.projectDisplayNameByKey.get(projectKey) ?? null}
                 isActive={props.routeRowThreadKey === threadKey}
                 isProjectScoped={props.isProjectScoped ?? false}
+                isLastInBand={isLastInBand}
                 onNavigateToThread={props.onNavigateToThread!}
                 onProjectClick={props.onProjectClick}
                 onContextMenu={props.onThreadContextMenu}
@@ -778,11 +811,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
           })}
         </>
       ) : null}
-      <li
-        aria-hidden
-        data-testid="sidebar-draft-divider"
-        className="mx-2.5 my-1 h-px list-none bg-sidebar-border/60"
-      />
+      <li aria-hidden data-testid="sidebar-draft-divider" className="m-0 h-0 list-none" />
     </>
   );
 });

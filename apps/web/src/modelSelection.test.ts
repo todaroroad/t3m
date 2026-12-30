@@ -9,7 +9,10 @@ import { deriveEffectiveComposerModelState } from "./composerDraftStore";
 import { getComposerProviderState } from "./components/chat/composerProviderState";
 import { resolveComposerProviderSelection } from "./components/ChatView.logic";
 import { NO_PROVIDER_MODEL_SELECTION, providerInstanceEntriesFor } from "./providerInstances";
-import { resolveModelPickerSelectedModel } from "./components/chat/ModelPickerContent";
+import {
+  resolveInitialModelPickerInstance,
+  resolveModelPickerSelectedModel,
+} from "./components/chat/ModelPickerContent";
 import { deriveProviderInstanceEntries } from "./providerInstances";
 import {
   getAppModelOptionsForInstance,
@@ -753,5 +756,140 @@ describe("composer fallback to another instance of the same driver", () => {
     expect(state.selectedModel).toBe("claude-opus-5-5");
     expect(traits.promptEffort).toBe("medium");
     expect(traits.modelOptionsForDispatch).toBeUndefined();
+  });
+});
+
+describe("resolveInitialModelPickerInstance", () => {
+  const codex = ProviderInstanceId.make("codex");
+  const ag2 = ProviderInstanceId.make("antigravity_2");
+  const ag4 = ProviderInstanceId.make("antigravity_4");
+  const instanceEntries = deriveProviderInstanceEntries([
+    provider({ instanceId: "codex", models: ["qwen4-35b-a3b", "gpt-6.3-astra"] }),
+    provider({
+      provider: ProviderDriverKind.make("antigravity"),
+      instanceId: "antigravity_2",
+      models: ["gemini-4-neon"],
+    }),
+    provider({
+      provider: ProviderDriverKind.make("antigravity"),
+      instanceId: "antigravity_4",
+      models: ["gemini-4-neon", "gemini-4-helium"],
+    }),
+  ]);
+  const modelOptionsByInstance = new Map([
+    [
+      codex,
+      [
+        { slug: "qwen4-35b-a3b", name: "Qwen4-35B-A3B" },
+        { slug: "gpt-6.3-astra", name: "GPT-6.3 Astra" },
+      ],
+    ],
+    [ag2, [{ slug: "gemini-4-neon", name: "Gemini Neon" }]],
+    [
+      ag4,
+      [
+        { slug: "gemini-4-neon", name: "Gemini Neon" },
+        { slug: "gemini-4-helium", name: "Gemini Helium" },
+      ],
+    ],
+  ]);
+
+  it("opens on the active instance when other models are favorited but the active model is not", () => {
+    expect(
+      resolveInitialModelPickerInstance({
+        lockedProvider: null,
+        activeInstanceId: ag4,
+        activeModelSlug: "gemini-4-neon",
+        activeInstanceHasSelectableUnavailableModel: false,
+        activeInstanceNeedsSetup: false,
+        favorites: [{ provider: codex, model: "qwen4-35b-a3b" }],
+        instanceEntries,
+        modelOptionsByInstance,
+      }),
+    ).toBe(ag4);
+  });
+
+  it("opens on the active instance when the same model slug is only favorited on another instance", () => {
+    expect(
+      resolveInitialModelPickerInstance({
+        lockedProvider: null,
+        activeInstanceId: ag4,
+        activeModelSlug: "gemini-4-neon",
+        activeInstanceHasSelectableUnavailableModel: false,
+        activeInstanceNeedsSetup: false,
+        favorites: [{ provider: ag2, model: "gemini-4-neon" }],
+        instanceEntries,
+        modelOptionsByInstance,
+      }),
+    ).toBe(ag4);
+  });
+
+  it("opens on favorites only when the active instance+model itself is a pickable favorite", () => {
+    expect(
+      resolveInitialModelPickerInstance({
+        lockedProvider: null,
+        activeInstanceId: codex,
+        activeModelSlug: "qwen4-35b-a3b",
+        activeInstanceHasSelectableUnavailableModel: false,
+        activeInstanceNeedsSetup: false,
+        favorites: [{ provider: codex, model: "qwen4-35b-a3b" }],
+        instanceEntries,
+        modelOptionsByInstance,
+      }),
+    ).toBe("favorites");
+  });
+
+  it("keeps locked providers on the active instance even if the model is favorited", () => {
+    expect(
+      resolveInitialModelPickerInstance({
+        lockedProvider: ProviderDriverKind.make("codex"),
+        activeInstanceId: codex,
+        activeModelSlug: "qwen4-35b-a3b",
+        activeInstanceHasSelectableUnavailableModel: false,
+        activeInstanceNeedsSetup: false,
+        favorites: [{ provider: codex, model: "qwen4-35b-a3b" }],
+        instanceEntries,
+        modelOptionsByInstance,
+      }),
+    ).toBe(codex);
+  });
+
+  it("handles multi-model selection by opening on favorites only when all selected models are favorited", () => {
+    expect(
+      resolveInitialModelPickerInstance({
+        lockedProvider: null,
+        activeInstanceId: ag4,
+        activeModelSlug: "gemini-4-neon",
+        selectedModels: [
+          { instanceId: codex, model: "qwen4-35b-a3b" },
+          { instanceId: ag4, model: "gemini-4-neon" },
+        ],
+        activeInstanceHasSelectableUnavailableModel: false,
+        activeInstanceNeedsSetup: false,
+        favorites: [
+          { provider: codex, model: "qwen4-35b-a3b" },
+          { provider: ag4, model: "gemini-4-neon" },
+        ],
+        instanceEntries,
+        modelOptionsByInstance,
+      }),
+    ).toBe("favorites");
+
+    expect(
+      resolveInitialModelPickerInstance({
+        lockedProvider: null,
+        activeInstanceId: ag4,
+        activeModelSlug: "gemini-4-neon",
+        selectedModels: [
+          { instanceId: codex, model: "qwen4-35b-a3b" },
+          { instanceId: ag4, model: "gemini-4-helium" },
+        ],
+        activeInstanceHasSelectableUnavailableModel: false,
+        activeInstanceNeedsSetup: false,
+        favorites: [{ provider: codex, model: "qwen4-35b-a3b" }],
+        instanceEntries,
+        modelOptionsByInstance,
+      }),
+    ).toBe(ag4);
   });
 });

@@ -1,10 +1,15 @@
+import "./t3mSidebarBands.css";
 import { ADD_PROJECT_SCOPE_ITEM_VALUE } from "./T3mSidebar.logic";
 import {
   acknowledgeHeldCompletedThread,
   clearSidebarCardClickNavigation,
+  clearStickyWorkingThread,
+  isThreadStickyInWorking,
   markSidebarCardClickNavigation,
   observeThreadCompletedHoldInRender,
+  parkCompletedThreadInWorking,
   readPinnedSectionCollapsed,
+  releaseStickyWorkingThreadIfLeft,
   setPinnedSectionCollapsed,
   type SidebarCardClickOrigin,
   type SidebarCardClickSourceSlot,
@@ -28,7 +33,11 @@ import {
   useThreadFavoriteFolders,
 } from "../favorites/threadFavoritesStore";
 import { T3mThreadFavoritePickerHost } from "../favorites/T3mThreadFavoriteBadges";
-import { T3mAllProjectsPinnedHeader, T3mAllProjectsTopWorkbench } from "./T3mAllProjectsWorkbench";
+import {
+  T3mAllProjectsPinnedHeader,
+  T3mAllProjectsTopWorkbench,
+  T3mWorkingBandHeader,
+} from "./T3mAllProjectsWorkbench";
 import {
   T3mThreadExportDialogHost,
   exportThreadsQuick,
@@ -988,10 +997,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     }
     const tKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const activelyWorking = isThreadWorking(thread);
-    if (tKey === input.routeRowThreadKey && !activelyWorking) {
-      acknowledgeHeldCompletedThread(tKey, { fromRender: true });
-      return false;
-    }
     const completedToken =
       thread.latestRun?.status === "completed"
         ? (thread.latestRun.runId ?? thread.latestRun.completedAt ?? "done")
@@ -1001,16 +1006,34 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
       activelyWorking,
       completedToken,
     );
+    if (activelyWorking) {
+      clearStickyWorkingThread(tKey, { fromRender: true });
+      return false;
+    }
     const lastVisitedAt = resolveThreadLastVisitedAt(
       thread.lastVisitedAt,
       input.localLastVisitedAtById?.[tKey],
     );
     const enriched = { ...thread, lastVisitedAt };
     if (resolveSidebarRowStatus(enriched) !== "ready") return false;
-    return heldByTransition || hasUnseenCompletion(enriched);
+    const unreadCompleted = heldByTransition || hasUnseenCompletion(enriched);
+    if (tKey === input.routeRowThreadKey) {
+      if (unreadCompleted) {
+        parkCompletedThreadInWorking(tKey, { fromRender: true });
+        acknowledgeHeldCompletedThread(tKey, { fromRender: true });
+        return true;
+      }
+      return isThreadStickyInWorking(tKey, input.routeRowThreadKey);
+    }
+    return unreadCompleted;
   };
-  const workingOrHeld = (thread: EnvironmentThreadShell) =>
-    inboxObservation.isWorking(thread) || isHeldUnreadCompletedInWorking(thread);
+  const workingOrHeld = (thread: EnvironmentThreadShell) => {
+    // Always observe running/completed transitions before combining with inbox grace so active
+    // threads record their running state and park in 工作中 instead of short-circuiting out.
+    const heldCompleted = isHeldUnreadCompletedInWorking(thread);
+    const inboxWorking = inboxObservation.isWorking(thread);
+    return heldCompleted || inboxWorking;
+  };
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
     threads,
@@ -1669,8 +1692,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     clearSelection();
     setPersistedProjectScopeKeys([]);
   }, [clearSelection, revealWidensScope, setPersistedProjectScopeKeys]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears held unread-completed badge whenever the user opens a thread by any navigation mechanism
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases previous sticky-in-working hold on thread switch and clears held unread-completed badge for newly opened thread
   useEffect(() => {
+    releaseStickyWorkingThreadIfLeft(routeRowThreadKey);
     if (routeRowThreadKey) {
       acknowledgeHeldCompletedThread(routeRowThreadKey);
     }
@@ -2332,7 +2356,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   ) => {
     const navKey = scopedThreadKey(threadRef);
-    acknowledgeHeldCompletedThread(navKey);
+    const listedNavKeyEarly = scopedThreadKey(resolveListedAncestorThreadRef(threadRef, threads));
+    const workingMatch = workingThreads.find((t) => {
+      const tk = threadShellKey(t);
+      return tk === navKey || tk === listedNavKeyEarly;
+    });
+    if (workingMatch && !isThreadWorking(workingMatch)) {
+      parkCompletedThreadInWorking(threadShellKey(workingMatch));
+    } else {
+      releaseStickyWorkingThreadIfLeft(listedNavKeyEarly);
+      acknowledgeHeldCompletedThread(navKey);
+    }
     const historyState: HistoryState | undefined =
       options?.state ??
       (options?.sidebarFileDropId !== undefined
@@ -2380,6 +2414,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
 
   const navigateToDraft = (draftId: DraftId, state?: HistoryState) => {
+    releaseStickyWorkingThreadIfLeft(null);
     clearSelection();
     if (isMobile) {
       setOpenMobile(false);
@@ -2748,6 +2783,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   ) => {
     void (async () => {
       const threadKey = scopedThreadKey(threadRef);
+      clearStickyWorkingThread(threadKey);
       if (settlingThreadKeysRef.current.has(threadKey)) return;
       settlingThreadKeysRef.current.add(threadKey);
       const navigateAfterSettle = planForwardNavigation(threadKey, opts.coSettlingKeys);
@@ -3295,6 +3331,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setOptimisticDrop(null);
   }
   const attemptPin = (threadRef: ScopedThreadRef) => {
+    const tKey = scopedThreadKey(threadRef);
+    clearStickyWorkingThread(tKey);
+    acknowledgeHeldCompletedThread(tKey);
     void (async () => {
       const result = await pinThread(threadRef);
       if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
@@ -3939,6 +3978,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     opts: { coSnoozingKeys?: ReadonlySet<string> } = {},
   ) => {
     const threadKey = scopedThreadKey(threadRef);
+    clearStickyWorkingThread(threadKey);
     if (snoozingThreadKeysRef.current.has(threadKey)) {
       return { status: "skipped" } as const;
     }
@@ -5190,6 +5230,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       // The tree row of the project folder this row sits in.
                       folderRow?: string,
                       slotTag?: string,
+                      bandOpts?: {
+                        readonly band?: "draft" | "working" | "pinned" | undefined;
+                        readonly isLastInBand?: boolean | undefined;
+                      },
                     ) => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
@@ -5352,6 +5396,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             activeFavoriteFolder === null && projectScopeKeys.length === 1
                           }
                           hideFavoriteFolderId={activeFavoriteFolder?.id ?? null}
+                          t3mBand={bandOpts?.band}
+                          t3mTreeLast={bandOpts?.isLastInBand}
+                          t3mShowDonePill={
+                            bandOpts?.band === "working" &&
+                            !isThreadWorking(thread) &&
+                            thread.latestRun?.status === "completed"
+                          }
                         />
                       );
                     };
@@ -5455,8 +5506,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         routeRowThreadKey={routeRowThreadKey}
                         isProjectScoped={projectScopeKeys.length === 1}
                         onNavigateToThread={navigateToThread}
-                        renderPendingThreadRow={(t) =>
-                          renderThreadRow(t, "active", undefined, "pending")
+                        renderPendingThreadRow={(t, isLastInBand) =>
+                          renderThreadRow(t, "active", undefined, "pending", {
+                            band: "draft",
+                            isLastInBand,
+                          })
                         }
                         onThreadContextMenu={handleThreadContextMenu}
                         onProjectClick={handleJumpToProjectIcon}
@@ -5485,6 +5539,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           ]
                         : []),
                     ];
+                    let lastVisibleWorkingItemKey: string | null = null;
+                    let lastVisiblePinnedItemKey: string | null = null;
+                    for (const candidate of sidebarListItems) {
+                      if (candidate.kind !== "thread") continue;
+                      if (candidate.hidden || (hidePinnedRows && candidate.section === "pinned")) {
+                        continue;
+                      }
+                      const candidateRawKey = stripSidebarSlotId(candidate.key);
+                      if (!threadByKey.has(candidateRawKey)) continue;
+                      if (candidate.section === "working") {
+                        lastVisibleWorkingItemKey = candidate.key;
+                      } else if (candidate.section === "pinned") {
+                        lastVisiblePinnedItemKey = candidate.key;
+                      }
+                    }
+
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
@@ -5577,12 +5647,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         const rawKey = stripSidebarSlotId(item.key);
                         const rowThread = threadByKey.get(rawKey);
                         if (!rowThread) continue;
+                        const rowBand =
+                          item.section === "working"
+                            ? ("working" as const)
+                            : item.section === "pinned"
+                              ? ("pinned" as const)
+                              : undefined;
+                        const isLastInBand =
+                          rowBand === "working"
+                            ? item.key === lastVisibleWorkingItemKey
+                            : rowBand === "pinned"
+                              ? item.key === lastVisiblePinnedItemKey
+                              : false;
                         items.push(
                           renderThreadRow(
                             rowThread,
                             item.section,
                             undefined,
                             item.key !== rawKey ? "working" : undefined,
+                            rowBand ? { band: rowBand, isLastInBand } : undefined,
                           ),
                         );
                         continue;
@@ -5687,6 +5770,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               isDropTarget={dragTargetSection === "active"}
                             />,
                           );
+                          if (
+                            from === null &&
+                            !activeReplacedBySubfolders &&
+                            activeThreads.length > 0
+                          ) {
+                            items.push(
+                              <li
+                                key="t3m-recent-sep"
+                                aria-hidden="true"
+                                data-t3m-recent-sep="1"
+                                className="list-none"
+                              >
+                                <div data-t3m-el="recent-sep">最近</div>
+                              </li>,
+                            );
+                          }
                           break;
                         case "active-placeholder":
                           items.push(
@@ -5709,15 +5808,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           break;
                         case "working-header":
                           items.push(
-                            <SidebarSectionHeader
+                            <T3mWorkingBandHeader
                               key="working-shelf-header"
-                              marker="working-header"
                               label={gt({ context: "sidebar section" })`Working`}
                               count={workingThreads.length}
-                              toggle={{
-                                expanded: workingShelfExpanded,
-                                onToggle: toggleWorkingShelf,
-                              }}
+                              expanded={workingShelfExpanded}
+                              onToggle={toggleWorkingShelf}
                             />,
                           );
                           break;

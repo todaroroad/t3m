@@ -1,4 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
@@ -14,6 +16,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  ClockIcon,
   PinIcon,
   SquarePenIcon,
   WorkflowIcon,
@@ -33,9 +36,11 @@ import { cn } from "~/lib/utils";
 import { serverEnvironment } from "~/state/server";
 import { useUiStateStore } from "~/uiStateStore";
 import {
+  animateSidebarLayoutChanges,
   hasUnseenCompletion,
   resolveSidebarRowStatus,
   resolveThreadLastVisitedAt,
+  sidebarMarkerId,
 } from "./T3mSidebar.logic";
 import {
   isThreadHeldCompletedUnread,
@@ -761,27 +766,30 @@ export const T3mAllProjectsPinnedHeader = memo(function T3mAllProjectsPinnedHead
   if (pinnedThreads.length === 0) return null;
 
   return (
-    <li className="list-none pt-1 select-none">
+    <li
+      data-t3m-band="pinned"
+      data-t3m-band-head="1"
+      data-t3m-band-end={isCollapsed ? "1" : undefined}
+      className="list-none select-none"
+    >
       <button
         type="button"
+        data-t3m-el="band-hd"
         data-sidebar-row="sec:pinned"
         aria-expanded={!isCollapsed}
         onClick={() => togglePinnedSectionCollapsed(scopeMode)}
-        className={cn(
-          "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-row-hover",
-          isCollapsed && containsActiveRoute && "bg-sidebar-row-active/45",
-        )}
+        className={cn(isCollapsed && containsActiveRoute && "bg-sidebar-row-active/45")}
       >
         <ChevronDownIcon
           className={cn(
-            "size-3.5 shrink-0 text-sidebar-muted-foreground transition-transform duration-150",
+            "size-3 shrink-0 text-sidebar-muted-foreground transition-transform duration-150",
             isCollapsed && "-rotate-90",
           )}
         />
-        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/14 text-primary">
+        <span data-t3m-el="band-ico" data-t3m-tone="pinned">
           <PinIcon className="size-3" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">置顶</span>
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold">置顶</span>
         {isCollapsed ? (
           <SectionStatusBadges
             hasRunning={hasRunning}
@@ -789,8 +797,63 @@ export const T3mAllProjectsPinnedHeader = memo(function T3mAllProjectsPinnedHead
             hasDraft={hasDraft}
           />
         ) : null}
-        <span className="shrink-0 text-xs text-sidebar-muted-foreground tabular-nums">
+        <span className="shrink-0 text-2xs font-semibold text-sidebar-muted-foreground tabular-nums">
           {pinnedThreads.length}
+        </span>
+      </button>
+    </li>
+  );
+});
+
+const WORKING_HEADER_DRAG_DISABLED = { draggable: true } as const;
+
+export const T3mWorkingBandHeader = memo(function T3mWorkingBandHeader(props: {
+  readonly label: string;
+  readonly count: number;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}) {
+  const { setNodeRef, transform, transition } = useSortable({
+    id: sidebarMarkerId("working-header"),
+    disabled: WORKING_HEADER_DRAG_DISABLED,
+    animateLayoutChanges: animateSidebarLayoutChanges,
+  });
+
+  return (
+    <li
+      ref={setNodeRef}
+      data-thread-selection-safe
+      data-testid="sidebar-working-header"
+      data-t3m-band="working"
+      data-t3m-band-head="1"
+      data-t3m-band-end={props.expanded && props.count > 0 ? undefined : "1"}
+      className="list-none select-none"
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+        visibility: transform?.scaleY === 0 ? "hidden" : undefined,
+      }}
+    >
+      <button
+        type="button"
+        data-t3m-el="band-hd"
+        data-sidebar-row={props.count > 0 ? "shelf:working" : undefined}
+        data-testid={props.count > 0 ? "sidebar-working-shelf-toggle" : undefined}
+        aria-expanded={props.count > 0 ? props.expanded : undefined}
+        onClick={props.count > 0 ? props.onToggle : undefined}
+      >
+        <ChevronDownIcon
+          className={cn(
+            "size-3 shrink-0 text-sidebar-muted-foreground transition-transform duration-150",
+            !props.expanded && "-rotate-90",
+          )}
+        />
+        <span data-t3m-el="band-ico" data-t3m-tone="working">
+          <ClockIcon className="size-3" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold">{props.label}</span>
+        <span className="shrink-0 text-2xs font-semibold text-sidebar-muted-foreground tabular-nums">
+          {props.count}
         </span>
       </button>
     </li>

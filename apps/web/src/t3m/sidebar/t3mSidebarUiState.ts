@@ -5,10 +5,12 @@ const PINNED_COLLAPSED_SCOPED_STORAGE_KEY = "t3m:sidebar-pinned-collapsed-scoped
 const CHANGE_EVENT = "t3m:sidebar-ui-state-change";
 
 function notifyStoreChange() {
+  if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
 }
 
 function subscribeStore(listener: () => void) {
+  if (typeof window === "undefined") return () => {};
   window.addEventListener(CHANGE_EVENT, listener);
   window.addEventListener("storage", listener);
   return () => {
@@ -458,6 +460,8 @@ function persistCompletedHoldMapSilent(): void {
   }
 }
 
+let stickyWorkingThreadKey: string | null = null;
+
 export function observeThreadCompletedHoldInRender(
   threadKey: string,
   isActivelyWorking: boolean,
@@ -466,6 +470,9 @@ export function observeThreadCompletedHoldInRender(
   const holdMap = ensureCompletedHoldMap();
   if (isActivelyWorking) {
     observedRunningKeys.add(threadKey);
+    if (stickyWorkingThreadKey === threadKey) {
+      stickyWorkingThreadKey = null;
+    }
     if (holdMap.delete(threadKey)) {
       persistCompletedHoldMapSilent();
     }
@@ -487,12 +494,74 @@ export function isThreadHeldCompletedUnread(
   return ensureCompletedHoldMap().get(threadKey) === completedToken;
 }
 
+/**
+ * Parks a just-completed thread inside the `工作中` shelf while it remains the
+ * active route thread, so opening it (or watching it finish while open) never
+ * teleports it down below. Releases automatically once the user switches to
+ * another thread or draft.
+ */
+export function isThreadStickyInWorking(
+  threadKey: string,
+  routeRowThreadKey: string | null,
+): boolean {
+  return (
+    stickyWorkingThreadKey !== null &&
+    stickyWorkingThreadKey === threadKey &&
+    routeRowThreadKey === threadKey
+  );
+}
+
+export function parkCompletedThreadInWorking(
+  threadKey: string,
+  options?: { readonly fromRender?: boolean | undefined },
+): void {
+  if (!threadKey || stickyWorkingThreadKey === threadKey) return;
+  stickyWorkingThreadKey = threadKey;
+  completedHoldVersion += 1;
+  if (options?.fromRender) {
+    queueMicrotask(notifyStoreChange);
+  } else {
+    notifyStoreChange();
+  }
+}
+
+export function releaseStickyWorkingThreadIfLeft(currentRouteThreadKey: string | null): void {
+  if (stickyWorkingThreadKey === null) return;
+  if (stickyWorkingThreadKey === currentRouteThreadKey) return;
+  stickyWorkingThreadKey = null;
+  completedHoldVersion += 1;
+  notifyStoreChange();
+}
+
+export function clearStickyWorkingThread(
+  threadKey?: string,
+  options?: { readonly fromRender?: boolean | undefined },
+): void {
+  if (stickyWorkingThreadKey === null) return;
+  if (threadKey !== undefined && stickyWorkingThreadKey !== threadKey) return;
+  stickyWorkingThreadKey = null;
+  completedHoldVersion += 1;
+  if (options?.fromRender) {
+    queueMicrotask(notifyStoreChange);
+  } else {
+    notifyStoreChange();
+  }
+}
+
+export function __resetHeldCompletedStateForTests(): void {
+  observedRunningKeys.clear();
+  completedHoldMapCache = new Map();
+  stickyWorkingThreadKey = null;
+  completedHoldVersion += 1;
+  persistCompletedHoldMapSilent();
+  notifyStoreChange();
+}
+
 export function acknowledgeHeldCompletedThread(
   threadKey: string,
   options?: { readonly fromRender?: boolean | undefined },
 ): void {
   if (!threadKey) return;
-  observedRunningKeys.delete(threadKey);
   const holdMap = ensureCompletedHoldMap();
   if (!holdMap.delete(threadKey)) return;
   completedHoldVersion += 1;
