@@ -8,6 +8,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   presentThreadShell,
   type EnvironmentProject,
@@ -25,6 +26,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
 import { SidebarProvider } from "../../components/ui/sidebar";
+import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { __setClientSettingsForTests, getClientSettings } from "../../hooks/useSettings";
 import { DEFAULT_LOCALE } from "../../i18n/locales";
 import { environmentPresentations } from "../../state/presentation";
@@ -251,8 +253,12 @@ function createRealSidebarHarness(
     getParentRoute: () => root,
     path: "/$environmentId/$threadId",
   });
+  const draftRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/draft/$draftId",
+  });
   const router = createRouter({
-    routeTree: root.addChildren([indexRoute, threadRoute]),
+    routeTree: root.addChildren([indexRoute, threadRoute, draftRoute]),
     history: createMemoryHistory({ initialEntries: [initialPath] }),
     disableGlobalCatchBoundary: true,
   });
@@ -274,26 +280,39 @@ function pinnedRowByTitle(container: HTMLElement, title: string): HTMLElement | 
   return null;
 }
 
-function regularRowByTitle(container: HTMLElement, title: string): HTMLElement | null {
+function regularThreadRows(container: HTMLElement): HTMLElement[] {
+  const rows: HTMLElement[] = [];
   for (const li of container.querySelectorAll<HTMLElement>("li")) {
-    if (li.hasAttribute("data-t3m-band")) continue;
+    if (li.hasAttribute("data-t3m-band") || li.hasAttribute("data-t3m-recent-sep")) continue;
+    if (li.querySelector("[data-sidebar-row]")) {
+      rows.push(li);
+    }
+  }
+  return rows;
+}
+
+function regularRowByTitle(container: HTMLElement, title: string): HTMLElement | null {
+  for (const li of regularThreadRows(container)) {
     if (li.textContent?.includes(title)) return li;
   }
   return null;
 }
 
 describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows", () => {
-  it("keeps an open already-read thread parked in 工作中 upon completion and releases it when switching to another thread", async () => {
+  it("places a newly completed open thread at the top of 最近 while parking its 工作中 copy, clears on switch, and returns to 工作中 only on a new run", async () => {
     await page.viewport(1280, 800);
     await setLocale(DEFAULT_LOCALE);
     using stack = new DisposableStack();
 
+    const olderA = makeIdleThreadShell("thread-older-a", "较早普通会话A");
+    const olderB = {
+      ...makeIdleThreadShell("thread-older-b", "较早普通会话B"),
+      createdAt: DateTime.makeUnsafe("2026-01-01T00:10:00.000Z"),
+      updatedAt: DateTime.makeUnsafe("2026-01-01T09:52:00.000Z"),
+    };
     const { router, publishThreads } = createRealSidebarHarness(
       `/${ENV_ID}/thread-active`,
-      [
-        makeRunningThreadShell("thread-active", "当前运行会话"),
-        makeIdleThreadShell("thread-other", "其他普通会话"),
-      ],
+      [makeRunningThreadShell("thread-active", "当前运行会话"), olderA, olderB],
       stack,
     );
 
@@ -302,13 +321,18 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
       locale: false,
     });
 
-    // 1. Running active thread renders inside 工作中 band
-    await expect.poll(() => workingRowByTitle(screen.container, "当前运行会话")).not.toBeNull();
+    // 1. Running active thread renders ONLY inside 工作中 band (NOT in 最近 yet)
+    await expect
+      .poll(() => workingRowByTitle(screen.container, "当前运行会话"))
+      .toBeInstanceOf(HTMLElement);
+    expect(regularRowByTitle(screen.container, "当前运行会话")).toBeNull();
 
-    // 2. Active thread finishes while already read (lastVisitedAt > completedAt, 0ms grace)
+    // 2. Active thread finishes while already read -> IMMEDIATELY lands at index 0 (top) of 最近
+    //    while ALSO staying parked in 工作中 with 已完成 pill
     publishThreads([
       makeCompletedThreadShell("thread-active", "当前运行会话", { alreadyRead: true }),
-      makeIdleThreadShell("thread-other", "其他普通会话"),
+      olderA,
+      olderB,
     ]);
 
     await expect
@@ -320,16 +344,79 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
       )
       .toBeInstanceOf(HTMLElement);
     expect(workingRowByTitle(screen.container, "当前运行会话")).toBeInstanceOf(HTMLElement);
-    expect(regularRowByTitle(screen.container, "当前运行会话")).toBeNull();
+    expect(regularRowByTitle(screen.container, "当前运行会话")).toBeInstanceOf(HTMLElement);
+    expect(regularThreadRows(screen.container)[0]?.textContent).toContain("当前运行会话");
 
-    // 3. Real user click switches to another thread -> parked thread drops down to regular list
-    await userEvent.click(screen.getByText("其他普通会话").first());
+    // 3. Real user click switches to another thread -> 工作中 mirror disappears while 最近 top row remains
+    await userEvent.click(screen.getByText("较早普通会话A").first());
 
     await expect.poll(() => workingRowByTitle(screen.container, "当前运行会话")).toBeNull();
-    await expect.poll(() => regularRowByTitle(screen.container, "当前运行会话")).not.toBeNull();
+    expect(regularThreadRows(screen.container)[0]?.textContent).toContain("当前运行会话");
+
+    // 4. Starting a new run moves the thread back to 工作中 exclusively (leaves 最近 while running)
+    publishThreads([makeRunningThreadShell("thread-active", "当前运行会话"), olderA, olderB]);
+    await expect
+      .poll(() => workingRowByTitle(screen.container, "当前运行会话"))
+      .toBeInstanceOf(HTMLElement);
+    expect(regularRowByTitle(screen.container, "当前运行会话")).toBeNull();
   });
 
-  it("keeps a background-completed working thread parked when clicked, and releases it on next thread switch", async () => {
+  it("releases the 工作中 mirror when switching from a parked completed thread to an unsent draft", async () => {
+    await page.viewport(1280, 800);
+    await setLocale(DEFAULT_LOCALE);
+    using stack = new DisposableStack();
+
+    const prevDrafts = useComposerDraftStore.getState();
+    stack.defer(() => useComposerDraftStore.setState(prevDrafts, true));
+    const draftId = DraftId.make("draft-release-check");
+    prevDrafts.setProjectDraftThreadId(scopeProjectRef(ENV_ID, PROJECT_ID), draftId, {
+      threadId: ThreadId.make("draft-release-thread"),
+    });
+    prevDrafts.setPrompt(draftId, "切换去看的草稿");
+
+    const { router, publishThreads } = createRealSidebarHarness(
+      `/${ENV_ID}/thread-draft-switch`,
+      [
+        makeRunningThreadShell("thread-draft-switch", "完成后切草稿会话"),
+        makeIdleThreadShell("thread-other", "其他会话"),
+      ],
+      stack,
+    );
+
+    await using screen = await render(<RouterProvider router={router} />, {
+      router: false,
+      locale: false,
+    });
+
+    await expect
+      .poll(() => workingRowByTitle(screen.container, "完成后切草稿会话"))
+      .toBeInstanceOf(HTMLElement);
+
+    // Completes while open -> dual-shown in 工作中 (已完成) & top of 最近
+    publishThreads([
+      makeCompletedThreadShell("thread-draft-switch", "完成后切草稿会话", { alreadyRead: true }),
+      makeIdleThreadShell("thread-other", "其他会话"),
+    ]);
+    await expect
+      .poll(
+        () =>
+          workingRowByTitle(screen.container, "完成后切草稿会话")?.querySelector(
+            '[data-testid="sidebar-working-done-pill"]',
+          ) ?? null,
+      )
+      .toBeInstanceOf(HTMLElement);
+    expect(regularThreadRows(screen.container)[0]?.textContent).toContain("完成后切草稿会话");
+
+    // Click the real unsent draft row in 待编辑 -> triggers navigateToDraft & releases 工作中 mirror
+    const draftRow = screen.getByTestId("sidebar-draft-row");
+    await expect.element(draftRow).toBeInTheDocument();
+    await userEvent.click(draftRow);
+
+    await expect.poll(() => workingRowByTitle(screen.container, "完成后切草稿会话")).toBeNull();
+    expect(regularRowByTitle(screen.container, "完成后切草稿会话")).toBeInstanceOf(HTMLElement);
+  });
+
+  it("dual-shows a background-completed thread in 工作中 & 最近, keeps it parked when clicked in 工作中, and clears 工作中 on switch", async () => {
     await page.viewport(1280, 800);
     await setLocale(DEFAULT_LOCALE);
     using stack = new DisposableStack();
@@ -348,17 +435,25 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
       locale: false,
     });
 
+    // While running: ONLY in 工作中, NOT in 最近
     await expect.poll(() => workingRowByTitle(screen.container, "后台完成会话")).not.toBeNull();
+    expect(regularRowByTitle(screen.container, "后台完成会话")).toBeNull();
 
-    // Finishes in background while user is on thread-other
+    // Finishes in background while user is on thread-other -> IMMEDIATELY appears in BOTH 工作中 & 最近
     publishThreads([
       makeCompletedThreadShell("thread-bg", "后台完成会话", { alreadyRead: false }),
       makeIdleThreadShell("thread-other", "目标切换会话"),
     ]);
-    await expect.poll(() => workingRowByTitle(screen.container, "后台完成会话")).not.toBeNull();
+    await expect
+      .poll(() => workingRowByTitle(screen.container, "后台完成会话"))
+      .toBeInstanceOf(HTMLElement);
+    await expect
+      .poll(() => regularRowByTitle(screen.container, "后台完成会话"))
+      .toBeInstanceOf(HTMLElement);
 
-    // User clicks the completed working thread -> mark visited & navigate; must STAY in 工作中
-    await userEvent.click(screen.getByText("后台完成会话").first());
+    // User clicks the 工作中 mirror -> mark visited & navigate; MUST stay in BOTH 工作中 (已完成) & 最近
+    const workingMirrorRow = workingRowByTitle(screen.container, "后台完成会话")!;
+    await userEvent.click(workingMirrorRow);
     publishThreads([
       makeCompletedThreadShell("thread-bg", "后台完成会话", { alreadyRead: true }),
       makeIdleThreadShell("thread-other", "目标切换会话"),
@@ -373,11 +468,68 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
       )
       .toBeInstanceOf(HTMLElement);
     expect(workingRowByTitle(screen.container, "后台完成会话")).toBeInstanceOf(HTMLElement);
+    expect(regularRowByTitle(screen.container, "后台完成会话")).toBeInstanceOf(HTMLElement);
 
-    // User clicks thread-other -> thread-bg drops down into regular list
+    // User clicks thread-other -> 工作中 mirror vanishes while 最近 canonical row remains
     await userEvent.click(screen.getByText("目标切换会话").first());
     await expect.poll(() => workingRowByTitle(screen.container, "后台完成会话")).toBeNull();
-    await expect.poll(() => regularRowByTitle(screen.container, "后台完成会话")).not.toBeNull();
+    expect(regularRowByTitle(screen.container, "后台完成会话")).toBeInstanceOf(HTMLElement);
+  });
+
+  it("also releases the 工作中 mirror after the user clicks the completed thread directly in 最近 and then switches away", async () => {
+    await page.viewport(1280, 800);
+    await setLocale(DEFAULT_LOCALE);
+    using stack = new DisposableStack();
+
+    const { router, publishThreads } = createRealSidebarHarness(
+      `/${ENV_ID}/thread-other`,
+      [
+        makeRunningThreadShell("thread-recent-click", "点最近会话"),
+        makeIdleThreadShell("thread-other", "其他会话"),
+      ],
+      stack,
+    );
+
+    await using screen = await render(<RouterProvider router={router} />, {
+      router: false,
+      locale: false,
+    });
+
+    await expect
+      .poll(() => workingRowByTitle(screen.container, "点最近会话"))
+      .toBeInstanceOf(HTMLElement);
+
+    // Completes in background -> dual-shown in 工作中 & 最近
+    publishThreads([
+      makeCompletedThreadShell("thread-recent-click", "点最近会话", { alreadyRead: false }),
+      makeIdleThreadShell("thread-other", "其他会话"),
+    ]);
+    await expect
+      .poll(() => regularRowByTitle(screen.container, "点最近会话"))
+      .toBeInstanceOf(HTMLElement);
+    expect(workingRowByTitle(screen.container, "点最近会话")).toBeInstanceOf(HTMLElement);
+
+    // Click the canonical row directly inside 最近 -> stays parked in 工作中 while viewing
+    const recentRow = regularRowByTitle(screen.container, "点最近会话")!;
+    await userEvent.click(recentRow);
+    publishThreads([
+      makeCompletedThreadShell("thread-recent-click", "点最近会话", { alreadyRead: true }),
+      makeIdleThreadShell("thread-other", "其他会话"),
+    ]);
+    await expect
+      .poll(
+        () =>
+          workingRowByTitle(screen.container, "点最近会话")?.querySelector(
+            '[data-testid="sidebar-working-done-pill"]',
+          ) ?? null,
+      )
+      .toBeInstanceOf(HTMLElement);
+    expect(regularRowByTitle(screen.container, "点最近会话")).toBeInstanceOf(HTMLElement);
+
+    // Switch to another thread -> 工作中 mirror clears cleanly while 最近 row stays
+    await userEvent.click(screen.getByText("其他会话").first());
+    await expect.poll(() => workingRowByTitle(screen.container, "点最近会话")).toBeNull();
+    expect(regularRowByTitle(screen.container, "点最近会话")).toBeInstanceOf(HTMLElement);
   });
 
   it("keeps a pinned thread's working mirror parked when it completes while open and releases the mirror on thread switch", async () => {

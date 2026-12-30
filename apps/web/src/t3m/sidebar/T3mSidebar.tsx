@@ -1027,12 +1027,30 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     }
     return unreadCompleted;
   };
-  const workingOrHeld = (thread: EnvironmentThreadShell) => {
-    // Always observe running/completed transitions before combining with inbox grace so active
-    // threads record their running state and park in 工作中 instead of short-circuiting out.
-    const heldCompleted = isHeldUnreadCompletedInWorking(thread);
-    const inboxWorking = inboxObservation.isWorking(thread);
-    return heldCompleted || inboxWorking;
+  // Observe every thread's running/completed transitions exactly once per render so we never
+  // miss an active->completed transition regardless of which shelf partitionThreadList picks.
+  const heldCompletedKeys = new Set<string>();
+  if (workingShelfEnabled && input.holdUnreadInWorkingShelf) {
+    for (const thread of threads) {
+      if (isHeldUnreadCompletedInWorking(thread)) {
+        heldCompletedKeys.add(threadShellKey(thread));
+      }
+    }
+  }
+  // Actively running threads stay exclusively in 工作中; as soon as a run completes (ready),
+  // partitionThreadList immediately places the canonical row into 最近 (activeThreads) without
+  // waiting for or bouncing back into inboxReturns grace, while workingMirrors keeps its
+  // 工作中「已完成」copy until the user reads it and switches away.
+  const isCompletedReadyInWorkingHold = (thread: EnvironmentThreadShell): boolean =>
+    Boolean(input.holdUnreadInWorkingShelf) &&
+    !isThreadWorking(thread) &&
+    thread.latestRun?.status === "completed";
+  const isWorkingForPartition = (thread: EnvironmentThreadShell): boolean => {
+    if (isThreadWorking(thread)) return true;
+    if (heldCompletedKeys.has(threadShellKey(thread)) || isCompletedReadyInWorkingHold(thread)) {
+      return false;
+    }
+    return inboxObservation.isWorking(thread);
   };
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
@@ -1042,7 +1060,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     delegatedUnderParent,
     workingShelfEnabled,
     sortActiveBySend,
-    isWorking: workingOrHeld,
+    isWorking: isWorkingForPartition,
     inboxReturnAt: inboxObservation.returnedAt,
     overrideThread:
       optimisticDrop === null
@@ -1094,9 +1112,21 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     serverConfigs,
     connectedEnvironmentIds: input.connectedEnvironmentIds,
   });
-  // A pinned conversation also appears in the T3M Working shelf. Groups stay together.
+  // Mirror working/held-completed pinned threads and held-completed active threads into 工作中
+  // while their canonical rows live immediately in 置顶 / 最近. Groups stay together.
   const workingMirrors = workingShelfEnabled
-    ? partition.pinnedThreads.filter((thread) => !thread.group && workingOrHeld(thread))
+    ? [
+        ...partition.pinnedThreads.filter(
+          (thread) =>
+            !thread.group &&
+            (isThreadWorking(thread) ||
+              heldCompletedKeys.has(threadShellKey(thread)) ||
+              (!isCompletedReadyInWorkingHold(thread) && inboxObservation.isWorking(thread))),
+        ),
+        ...partition.activeThreads.filter(
+          (thread) => !thread.group && heldCompletedKeys.has(threadShellKey(thread)),
+        ),
+      ]
     : EMPTY_THREADS;
   const workingThreads = workingMirrors.length
     ? sortWorkingThreadsBySend([...partition.workingThreads, ...workingMirrors])
@@ -2032,7 +2062,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     orderedThreadKeys,
     sweepOrderedThreadKeys,
   } = (() => {
-    const pinnedSet = new Set(pinnedKeys);
+    const workingMirrorSet = new Set([...pinnedKeys, ...activeKeys]);
     const visiblePendingThreads: EnvironmentThreadShell[] = [];
     if (!isSearchingThreads && !isPendingEditsCollapsed && existingDraftThreadKeys.length > 0) {
       const draftKeySet = new Set(existingDraftThreadKeys);
@@ -2096,7 +2126,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // 2. Working shelf (when expanded)
     for (const t of visibleWorkingThreads) {
       const k = threadShellKey(t);
-      recordVisualSlot(k, pinnedSet.has(k) ? "working" : undefined);
+      recordVisualSlot(k, workingMirrorSet.has(k) ? "working" : undefined);
     }
     // 3. Pinned (when not collapsed)
     for (const t of visiblePinnedThreads) {
@@ -2149,7 +2179,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     for (const t of visiblePinnedThreads) assignPrimary(threadShellKey(t));
     for (const t of visibleWorkingThreads) {
       const k = threadShellKey(t);
-      if (!pinnedSet.has(k)) assignPrimary(k);
+      if (!workingMirrorSet.has(k)) assignPrimary(k);
     }
     if (projectFolders === null) {
       for (const t of activeThreads) assignPrimary(threadShellKey(t));
@@ -2163,7 +2193,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     for (const t of visibleWorkingThreads) {
       const k = threadShellKey(t);
-      if (pinnedSet.has(k)) assignPrimary(k, "working");
+      if (workingMirrorSet.has(k)) assignPrimary(k, "working");
     }
     for (const t of visiblePendingThreads) assignPrimary(threadShellKey(t), "pending");
 
@@ -2179,7 +2209,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     };
     for (const t of visibleWorkingThreads) {
       const k = threadShellKey(t);
-      if (!pinnedSet.has(k)) pushSweep(k);
+      if (!workingMirrorSet.has(k)) pushSweep(k);
     }
     for (const t of visiblePinnedThreads) pushSweep(threadShellKey(t));
     if (projectFolders === null) {
@@ -2382,6 +2412,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           : !clickedRowId?.startsWith("slot:") && pinnedKeys.includes(listedNavKey)
             ? "pinned"
             : !clickedRowId?.startsWith("slot:") &&
+                !activeKeys.includes(listedNavKey) &&
                 workingThreads.some((t) => threadShellKey(t) === listedNavKey)
               ? "working"
               : "other";
@@ -3532,7 +3563,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ),
   );
   const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
-    const pinnedKeySet = new Set(pinnedKeys);
+    const workingMirrorKeySet = new Set([...pinnedKeys, ...activeKeys]);
     const rowsOf = (
       list: readonly EnvironmentThreadShell[],
       section: SidebarSection,
@@ -3585,7 +3616,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           const rawKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
           return {
             kind: "thread" as const,
-            key: pinnedKeySet.has(rawKey) ? makeSidebarSlotId("working", rawKey) : rawKey,
+            key: workingMirrorKeySet.has(rawKey) ? makeSidebarSlotId("working", rawKey) : rawKey,
             section: "working" as const,
           };
         }),
