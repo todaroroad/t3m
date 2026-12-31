@@ -21,6 +21,7 @@ import ChatMarkdown from "../ChatMarkdown";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
+  FileTextIcon,
   GitForkIcon,
   LayoutGridIcon,
   ReplyIcon,
@@ -30,7 +31,7 @@ import {
   setAssistantResponseCollapsed,
   useThreadResponseCollapseState,
 } from "../../t3m/sidebar/t3mSidebarUiState";
-import { shouldShowTopAssistantCollapseButton } from "../../t3m/chat/responseCollapse.logic";
+import { computeCollapseCenterScrollTop } from "../../t3m/chat/responseCollapse.logic";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
@@ -74,28 +75,178 @@ function summarizeCollapsedAssistantText(text: string): {
   };
 }
 
-function toggleAssistantCollapseFromBottom(
-  threadKey: string,
-  messageId: string,
-  nextCollapsed: boolean,
-): void {
-  const rowEl =
-    typeof document !== "undefined"
-      ? document.querySelector<HTMLElement>(
-          `[data-message-role="assistant"][data-message-id="${CSS.escape(messageId)}"]`,
-        )
-      : null;
-  const scroller = rowEl?.closest<HTMLElement>(".overflow-y-auto, [data-timeline-viewport]");
-  const wasScrolledPastTop =
-    nextCollapsed && rowEl && scroller
-      ? rowEl.getBoundingClientRect().top < scroller.getBoundingClientRect().top
-      : false;
-  setAssistantResponseCollapsed(threadKey, messageId, nextCollapsed);
-  if (wasScrolledPastTop && rowEl) {
-    requestAnimationFrame(() => {
-      rowEl.scrollIntoView({ block: "nearest" });
-    });
+let cancelPendingCollapseScroll: (() => void) | null = null;
+
+function findScrollableAncestor(start: HTMLElement | null): HTMLElement | null {
+  let node = start?.parentElement ?? null;
+  while (node) {
+    const style = window.getComputedStyle(node);
+    const overflowY = style.overflowY;
+    if (
+      (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") &&
+      node.scrollHeight > node.clientHeight + 1
+    ) {
+      return node;
+    }
+    node = node.parentElement;
   }
+  return (
+    start?.closest<HTMLElement>(
+      "[data-timeline-viewport], [data-assistant-citation-viewport], .overflow-y-auto",
+    ) ?? null
+  );
+}
+
+function resolveCollapseThreadKey(ctx: {
+  readonly threadRef: { readonly environmentId: string; readonly threadId: string } | null;
+  readonly activeThreadEnvironmentId: string;
+}): string {
+  return ctx.threadRef
+    ? `${ctx.threadRef.environmentId}:${ctx.threadRef.threadId}`
+    : `${ctx.activeThreadEnvironmentId}:readonly`;
+}
+
+function toggleCollapseGroupWithCenterScroll(
+  threadKey: string,
+  collapseGroupId: string,
+  nextCollapsed: boolean,
+  triggerEl: HTMLElement | null,
+  listRef?: React.RefObject<{
+    getScrollableNode: () => HTMLElement | null;
+    cancelScroll: () => void;
+  } | null>,
+): void {
+  cancelPendingCollapseScroll?.();
+  cancelPendingCollapseScroll = null;
+
+  setAssistantResponseCollapsed(threadKey, collapseGroupId, nextCollapsed);
+
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  let cancelled = false;
+  let frame1: number | null = null;
+  let frame2: number | null = null;
+  cancelPendingCollapseScroll = () => {
+    cancelled = true;
+    if (frame1 !== null) cancelAnimationFrame(frame1);
+    if (frame2 !== null) cancelAnimationFrame(frame2);
+  };
+
+  const applyScroll = () => {
+    if (cancelled) return;
+    cancelPendingCollapseScroll = null;
+    const list = listRef?.current ?? null;
+    const scroller = list?.getScrollableNode() ?? findScrollableAncestor(triggerEl);
+    if (!scroller || scroller.scrollHeight <= scroller.clientHeight + 1) return;
+
+    const escaped = CSS.escape(collapseGroupId);
+    const scopeRoot: ParentNode = scroller;
+    let groupNodes = Array.from(
+      scopeRoot.querySelectorAll<HTMLElement>(`[data-collapse-group-id="${escaped}"]`),
+    );
+    if (groupNodes.length === 0) {
+      groupNodes = Array.from(
+        scopeRoot.querySelectorAll<HTMLElement>(`[data-message-id="${escaped}"]`),
+      );
+    }
+    if (groupNodes.length === 0 && triggerEl && scroller.contains(triggerEl)) {
+      groupNodes = [triggerEl];
+    }
+    const rects = groupNodes
+      .map((node) => node.getBoundingClientRect())
+      .filter((rect) => rect.height > 0);
+    if (rects.length === 0) return;
+
+    const groupTop = Math.min(...rects.map((rect) => rect.top));
+    const groupBottom = Math.max(...rects.map((rect) => rect.bottom));
+    const scrollerRect = scroller.getBoundingClientRect();
+    const targetTop = computeCollapseCenterScrollTop({
+      nextCollapsed,
+      groupTop,
+      groupBottom,
+      scrollerTop: scrollerRect.top,
+      scrollerHeight: scrollerRect.height,
+      scrollTop: scroller.scrollTop,
+      scrollHeight: scroller.scrollHeight,
+      clientHeight: scroller.clientHeight,
+    });
+
+    list?.cancelScroll();
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof scroller.scrollTo === "function") {
+      scroller.scrollTo({
+        top: targetTop,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    } else {
+      scroller.scrollTop = targetTop;
+    }
+  };
+
+  frame1 = requestAnimationFrame(() => {
+    frame1 = null;
+    if (cancelled) return;
+    frame2 = requestAnimationFrame(() => {
+      frame2 = null;
+      applyScroll();
+    });
+  });
+}
+
+function summarizeProposedPlanTitle(markdown: string): {
+  readonly title: string;
+  readonly countLabel: string;
+} {
+  const firstHeading = markdown
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^#+\s*/, "").trim())
+    .find((line) => line.length > 0);
+  const title = firstHeading
+    ? firstHeading.length > 72
+      ? `${firstHeading.slice(0, 72)}…`
+      : firstHeading
+    : "方案计划";
+  return {
+    title,
+    countLabel: `${markdown.trim().length.toLocaleString()} 字`,
+  };
+}
+
+function ResponseCollapseToggleButton({
+  collapsed,
+  onToggle,
+}: {
+  readonly collapsed: boolean;
+  readonly onToggle: (triggerEl: HTMLElement) => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-assistant-collapse-meta="true"
+      onClick={(event) => onToggle(event.currentTarget)}
+      title={collapsed ? "展开这条回答" : "折叠收起这条回答"}
+      className={cn(
+        "inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium transition-colors duration-150 select-none active:scale-[0.98]",
+        collapsed
+          ? "border-primary/25 bg-primary/10 text-foreground/90 hover:bg-primary/18"
+          : "border-border/55 bg-muted/30 text-muted-foreground hover:border-border hover:bg-muted/65 hover:text-foreground",
+      )}
+    >
+      {collapsed ? (
+        <>
+          <ChevronDownIcon className="size-3 shrink-0 text-primary" aria-hidden />
+          <span>展开回答</span>
+        </>
+      ) : (
+        <>
+          <ChevronUpIcon className="size-3 shrink-0" aria-hidden />
+          <span>收起回答</span>
+        </>
+      )}
+    </button>
+  );
 }
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
@@ -112,19 +263,20 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
   const emptyResponse = !row.message.streaming && text.trim().length === 0;
   const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
-  const collapseThreadKey = ctx.threadRef
-    ? `${ctx.threadRef.environmentId}:${ctx.threadRef.threadId}`
-    : `${ctx.activeThreadEnvironmentId}:readonly`;
+  const collapseThreadKey = resolveCollapseThreadKey(ctx);
+  const collapseGroupId = row.collapseGroupId ?? row.message.id;
   const collapseState = useThreadResponseCollapseState(collapseThreadKey);
   const hasCollapsibleText = Boolean(text && text.trim().length > 0);
   const forceExpanded =
-    Boolean(ctx.findActive) || ctx.citationRequest?.citation.messageId === row.message.id;
+    Boolean(ctx.findActive) ||
+    ctx.citationRequest?.citation.messageId === row.message.id ||
+    ctx.citationRequest?.citation.messageId === collapseGroupId;
   const isCollapsed =
     hasCollapsibleText &&
     !forceExpanded &&
     isAssistantResponseCollapsed(
       collapseState,
-      row.message.id,
+      collapseGroupId,
       row.message.createdAt,
       isActivelyStreaming,
     );
@@ -132,52 +284,31 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
 
   return (
     <>
-      <div className="relative min-w-0 px-1 py-0.5">
+      <div className="relative min-w-0 px-1 py-0.5" data-collapse-group-id={collapseGroupId}>
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
-        {hasCollapsibleText &&
-        !isCollapsed &&
-        !isActivelyStreaming &&
-        shouldShowTopAssistantCollapseButton(text) ? (
-          <div className="mb-1 flex items-center gap-2 select-none">
-            <button
-              type="button"
-              data-assistant-collapse-top="true"
-              onClick={() => setAssistantResponseCollapsed(collapseThreadKey, row.message.id, true)}
-              title="折叠收起这条回答"
-              className="inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border border-border/55 bg-muted/30 px-1.5 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-muted/65 hover:text-foreground active:scale-[0.98]"
-            >
-              <ChevronUpIcon className="size-3 shrink-0" aria-hidden />
-              <span>收起回答</span>
-            </button>
-          </div>
-        ) : null}
         {isCollapsed && collapsedSummary ? (
-          <div className="my-0.5 flex min-w-0 items-center gap-2 rounded-lg border border-border/65 bg-muted/30 px-2.5 py-1.5 text-xs select-none transition-colors duration-150 hover:border-border hover:bg-muted/50">
-            <button
-              type="button"
-              onClick={() =>
-                setAssistantResponseCollapsed(collapseThreadKey, row.message.id, false)
-              }
-              title="展开完整回答内容"
-              className="inline-flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-1.5 text-[11px] font-medium text-foreground/90 transition-colors duration-150 hover:bg-primary/18 active:scale-[0.98]"
-            >
-              <ChevronDownIcon className="size-3 shrink-0 text-primary" aria-hidden />
-              <span>展开回答</span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setAssistantResponseCollapsed(collapseThreadKey, row.message.id, false)
-              }
-              title="点击展开完整回答"
-              className="min-w-0 flex-1 cursor-pointer truncate text-left text-xs text-muted-foreground hover:text-foreground"
-            >
+          <button
+            type="button"
+            data-assistant-collapsed-preview="true"
+            onClick={(event) =>
+              toggleCollapseGroupWithCenterScroll(
+                collapseThreadKey,
+                collapseGroupId,
+                false,
+                event.currentTarget,
+                ctx.listRef,
+              )
+            }
+            title="点击展开完整回答"
+            className="my-0.5 flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border/65 bg-muted/30 px-2.5 py-1.5 text-left text-xs select-none transition-colors duration-150 hover:border-border hover:bg-muted/50"
+          >
+            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
               {collapsedSummary.preview}
-            </button>
+            </span>
             <span className="shrink-0 text-[11px] text-muted-foreground/75 tabular-nums">
               {collapsedSummary.countLabel}
             </span>
-          </div>
+          </button>
         ) : (
           <div
             data-thread-find-text="true"
@@ -256,7 +387,8 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             message={row.message}
             showCopyButton={row.showAssistantCopyButton}
             copyStreaming={row.assistantCopyStreaming}
-            hideExpandWhenCollapsed
+            collapseGroupId={collapseGroupId}
+            hasCollapseCompanionCards={row.hasCollapseCompanionCards}
           />
         ) : null}
       </div>
@@ -375,14 +507,17 @@ export function AssistantMetaTimelineRow({
 }: {
   row: Extract<TimelineRow, { kind: "assistant-meta" }>;
 }) {
+  const collapseGroupId = row.collapseGroupId ?? row.message.id;
   return (
-    <div className="px-1">
+    <div className="px-1" data-collapse-group-id={collapseGroupId}>
       <AssistantMessageMeta
         className="mt-0.5"
         projectedItem={row.projectedItem}
         message={row.message}
         showCopyButton={row.showAssistantCopyButton}
         copyStreaming={row.assistantCopyStreaming}
+        collapseGroupId={collapseGroupId}
+        hasCollapseCompanionCards={row.hasCollapseCompanionCards}
         alwaysVisible
       />
     </div>
@@ -396,7 +531,8 @@ function AssistantMessageMeta({
   showCopyButton,
   copyStreaming,
   alwaysVisible = false,
-  hideExpandWhenCollapsed = false,
+  collapseGroupId: collapseGroupIdProp,
+  hasCollapseCompanionCards = false,
 }: {
   className?: string;
   projectedItem?: Extract<TimelineRow, { kind: "message" }>["projectedItem"];
@@ -404,22 +540,24 @@ function AssistantMessageMeta({
   showCopyButton: boolean;
   copyStreaming: boolean;
   alwaysVisible?: boolean;
-  hideExpandWhenCollapsed?: boolean;
+  collapseGroupId?: string | undefined;
+  hasCollapseCompanionCards?: boolean | undefined;
 }) {
   const ctx = use(TimelineRowCtx);
   const m = useMessages();
-  const collapseThreadKey = ctx.threadRef
-    ? `${ctx.threadRef.environmentId}:${ctx.threadRef.threadId}`
-    : `${ctx.activeThreadEnvironmentId}:readonly`;
+  const collapseThreadKey = resolveCollapseThreadKey(ctx);
+  const collapseGroupId = collapseGroupIdProp ?? message.id;
   const collapseState = useThreadResponseCollapseState(collapseThreadKey);
   const hasMetaCollapsibleText = Boolean(message.text && message.text.trim().length > 0);
+  const canCollapse = hasMetaCollapsibleText || Boolean(hasCollapseCompanionCards);
   const isMetaCollapsed =
-    hasMetaCollapsibleText &&
+    canCollapse &&
     !ctx.findActive &&
     ctx.citationRequest?.citation.messageId !== message.id &&
+    ctx.citationRequest?.citation.messageId !== collapseGroupId &&
     isAssistantResponseCollapsed(
       collapseState,
-      message.id,
+      collapseGroupId,
       message.createdAt,
       Boolean(message.streaming),
     );
@@ -464,35 +602,19 @@ function AssistantMessageMeta({
           {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
         </SharedTooltipTrigger>
       )}
-      {!message.streaming &&
-      hasMetaCollapsibleText &&
-      !(hideExpandWhenCollapsed && isMetaCollapsed) ? (
-        <button
-          type="button"
-          data-assistant-collapse-meta="true"
-          onClick={() =>
-            toggleAssistantCollapseFromBottom(collapseThreadKey, message.id, !isMetaCollapsed)
+      {!message.streaming && canCollapse ? (
+        <ResponseCollapseToggleButton
+          collapsed={isMetaCollapsed}
+          onToggle={(triggerEl) =>
+            toggleCollapseGroupWithCenterScroll(
+              collapseThreadKey,
+              collapseGroupId,
+              !isMetaCollapsed,
+              triggerEl,
+              ctx.listRef,
+            )
           }
-          title={isMetaCollapsed ? "展开这条回答" : "折叠收起这条回答"}
-          className={cn(
-            "inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium transition-colors duration-150 select-none active:scale-[0.98]",
-            isMetaCollapsed
-              ? "border-primary/25 bg-primary/10 text-foreground/90 hover:bg-primary/18"
-              : "border-border/55 bg-muted/30 text-muted-foreground hover:border-border hover:bg-muted/65 hover:text-foreground",
-          )}
-        >
-          {isMetaCollapsed ? (
-            <>
-              <ChevronDownIcon className="size-3 shrink-0 text-primary" aria-hidden />
-              <span>展开回答</span>
-            </>
-          ) : (
-            <>
-              <ChevronUpIcon className="size-3 shrink-0" aria-hidden />
-              <span>收起回答</span>
-            </>
-          )}
-        </button>
+        />
       ) : null}
     </div>
   );
@@ -583,24 +705,87 @@ export function ProposedPlanTimelineRow({
   row: Extract<TimelineRow, { kind: "proposed-plan" }>;
 }) {
   const ctx = use(TimelineRowCtx);
+  const collapseThreadKey = resolveCollapseThreadKey(ctx);
+  const collapseGroupId = row.collapseGroupId ?? row.id;
+  const collapseState = useThreadResponseCollapseState(collapseThreadKey);
+  const forceExpanded =
+    Boolean(ctx.findActive) ||
+    ctx.citationRequest?.citation.messageId === row.id ||
+    ctx.citationRequest?.citation.messageId === collapseGroupId;
+  const isCollapsed =
+    !forceExpanded &&
+    isAssistantResponseCollapsed(
+      collapseState,
+      collapseGroupId,
+      row.createdAt,
+      Boolean(row.collapseStreaming),
+    );
+  const planSummary = isCollapsed
+    ? summarizeProposedPlanTitle(row.proposedPlan.planMarkdown)
+    : null;
 
   return (
-    <div className="min-w-0 px-1 py-0.5">
-      <ProposedPlanCard
-        planMarkdown={row.proposedPlan.planMarkdown}
-        environmentId={ctx.activeThreadEnvironmentId}
-        threadRef={ctx.threadRef ?? undefined}
-        cwd={ctx.markdownCwd}
-        workspaceRoot={ctx.workspaceRoot}
-        findActive={ctx.findActive}
-        citationSource={{
-          messageId: MessageId.make(row.id),
-          ...(ctx.threadRef ? { threadRef: ctx.threadRef } : {}),
-          itemKey: row.id,
-          request: ctx.citationRequest,
-          listRef: ctx.listRef,
-        }}
-      />
+    <div className="min-w-0 px-1 py-0.5" data-collapse-group-id={collapseGroupId}>
+      {isCollapsed && planSummary ? (
+        <button
+          type="button"
+          data-card-collapsed-preview="proposed-plan"
+          onClick={(event) =>
+            toggleCollapseGroupWithCenterScroll(
+              collapseThreadKey,
+              collapseGroupId,
+              false,
+              event.currentTarget,
+              ctx.listRef,
+            )
+          }
+          title="点击展开方案卡片与本轮回答"
+          className="my-0.5 flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border/65 bg-muted/30 px-2.5 py-1.5 text-left text-xs select-none transition-colors duration-150 hover:border-border hover:bg-muted/50"
+        >
+          <FileTextIcon className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+            方案卡片
+          </span>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            {planSummary.title}
+          </span>
+          <span className="shrink-0 text-[11px] text-muted-foreground/75 tabular-nums">
+            {planSummary.countLabel}
+          </span>
+        </button>
+      ) : (
+        <ProposedPlanCard
+          planMarkdown={row.proposedPlan.planMarkdown}
+          environmentId={ctx.activeThreadEnvironmentId}
+          threadRef={ctx.threadRef ?? undefined}
+          cwd={ctx.markdownCwd}
+          workspaceRoot={ctx.workspaceRoot}
+          findActive={ctx.findActive}
+          citationSource={{
+            messageId: MessageId.make(row.id),
+            ...(ctx.threadRef ? { threadRef: ctx.threadRef } : {}),
+            itemKey: row.id,
+            request: ctx.citationRequest,
+            listRef: ctx.listRef,
+          }}
+        />
+      )}
+      {row.collapseStandalone && !row.collapseStreaming ? (
+        <div className="mt-1.5 flex items-center gap-2">
+          <ResponseCollapseToggleButton
+            collapsed={isCollapsed}
+            onToggle={(triggerEl) =>
+              toggleCollapseGroupWithCenterScroll(
+                collapseThreadKey,
+                collapseGroupId,
+                !isCollapsed,
+                triggerEl,
+                ctx.listRef,
+              )
+            }
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -620,40 +805,142 @@ export function HtmlRenderTimelineRow({
       ? (text: string) => action(htmlRenderCitation(threadRef, row.id, text))
       : undefined;
 
+  const collapseThreadKey = resolveCollapseThreadKey(ctx);
+  const collapseGroupId = row.collapseGroupId ?? row.id;
+  const collapseState = useThreadResponseCollapseState(collapseThreadKey);
+  const forceExpanded =
+    Boolean(ctx.findActive) ||
+    ctx.citationRequest?.citation.messageId === row.id ||
+    ctx.citationRequest?.citation.messageId === collapseGroupId;
+  const isCollapsed =
+    !forceExpanded &&
+    isAssistantResponseCollapsed(
+      collapseState,
+      collapseGroupId,
+      row.createdAt,
+      Boolean(row.collapseStreaming),
+    );
+  const previewTitle = row.htmlRender.title.trim() || "可视化预览";
+
+  if (isCollapsed) {
+    return (
+      <div className="min-w-0 px-1 py-0.5" data-collapse-group-id={collapseGroupId}>
+        <button
+          type="button"
+          data-card-collapsed-preview="html-render"
+          onClick={(event) =>
+            toggleCollapseGroupWithCenterScroll(
+              collapseThreadKey,
+              collapseGroupId,
+              false,
+              event.currentTarget,
+              ctx.listRef,
+            )
+          }
+          title="点击展开可视化预览与本轮回答"
+          className="my-0.5 flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border/65 bg-muted/30 px-2.5 py-1.5 text-left text-xs select-none transition-colors duration-150 hover:border-border hover:bg-muted/50"
+        >
+          <LayoutGridIcon className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+            HTML 预览
+          </span>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            {previewTitle}
+          </span>
+          <span className="shrink-0 text-[11px] text-muted-foreground/75">已折叠</span>
+        </button>
+        {row.collapseStandalone && !row.collapseStreaming ? (
+          <div className="mt-1.5 flex items-center gap-2">
+            <ResponseCollapseToggleButton
+              collapsed
+              onToggle={(triggerEl) =>
+                toggleCollapseGroupWithCenterScroll(
+                  collapseThreadKey,
+                  collapseGroupId,
+                  false,
+                  triggerEl,
+                  ctx.listRef,
+                )
+              }
+            />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   if (ctx.renderHtmlRender) {
-    return <div className="min-w-0 px-1">{ctx.renderHtmlRender(row)}</div>;
+    return (
+      <div className="min-w-0 px-1" data-collapse-group-id={collapseGroupId}>
+        {ctx.renderHtmlRender(row)}
+        {row.collapseStandalone && !row.collapseStreaming ? (
+          <div className="mt-1.5 flex items-center gap-2">
+            <ResponseCollapseToggleButton
+              collapsed={false}
+              onToggle={(triggerEl) =>
+                toggleCollapseGroupWithCenterScroll(
+                  collapseThreadKey,
+                  collapseGroupId,
+                  true,
+                  triggerEl,
+                  ctx.listRef,
+                )
+              }
+            />
+          </div>
+        ) : null}
+      </div>
+    );
   }
   return (
-    <div className="html-preview-lane relative min-w-0 px-1">
-      <AssistantCitationSource
-        messageId={MessageId.make(row.id)}
-        itemKey={row.id}
-        {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
-        request={ctx.citationRequest}
-        listRef={ctx.listRef}
-        textInFrame
-      >
-        <HtmlRenderFrame
-          onCite={selectionAction(ctx.onCiteAssistantText)}
-          onAskInSideChat={selectionAction(ctx.onAskAssistantTextInSideChat)}
-          key={row.htmlRender.attachmentId}
-          environmentId={ctx.activeThreadEnvironmentId}
-          htmlRender={row.htmlRender}
-          threadRef={ctx.threadRef ?? undefined}
-          onFullscreenChange={onFullscreenChange}
+    <div className="html-preview-lane min-w-0 px-1" data-collapse-group-id={collapseGroupId}>
+      <div className="relative">
+        <AssistantCitationSource
+          messageId={MessageId.make(row.id)}
+          itemKey={row.id}
+          {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
+          request={ctx.citationRequest}
+          listRef={ctx.listRef}
+          textInFrame
+        >
+          <HtmlRenderFrame
+            onCite={selectionAction(ctx.onCiteAssistantText)}
+            onAskInSideChat={selectionAction(ctx.onAskAssistantTextInSideChat)}
+            key={row.htmlRender.attachmentId}
+            environmentId={ctx.activeThreadEnvironmentId}
+            htmlRender={row.htmlRender}
+            threadRef={ctx.threadRef ?? undefined}
+            onFullscreenChange={onFullscreenChange}
+          />
+        </AssistantCitationSource>
+        {/* The highlight observer needs a data-thread-find-text node to notice this row mounting. */}
+        <span
+          aria-hidden
+          data-thread-find-text
+          data-thread-find-visual
+          className={cn(
+            "pointer-events-none absolute inset-0 rounded-md",
+            active &&
+              "outline-2 outline-(color:--app-theme-search-match-active-background,oklch(0.774202_0.151946_74.331))",
+          )}
         />
-      </AssistantCitationSource>
-      {/* The highlight observer needs a data-thread-find-text node to notice this row mounting. */}
-      <span
-        aria-hidden
-        data-thread-find-text
-        data-thread-find-visual
-        className={cn(
-          "pointer-events-none absolute inset-0 rounded-md",
-          active &&
-            "outline-2 outline-(color:--app-theme-search-match-active-background,oklch(0.774202_0.151946_74.331))",
-        )}
-      />
+      </div>
+      {row.collapseStandalone && !row.collapseStreaming ? (
+        <div className="mt-1.5 flex items-center gap-2">
+          <ResponseCollapseToggleButton
+            collapsed={false}
+            onToggle={(triggerEl) =>
+              toggleCollapseGroupWithCenterScroll(
+                collapseThreadKey,
+                collapseGroupId,
+                true,
+                triggerEl,
+                ctx.listRef,
+              )
+            }
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -661,21 +948,78 @@ export function HtmlRenderTimelineRow({
 export function McpAppTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "mcp-app" }> }) {
   const ctx = use(TimelineRowCtx);
   const { awaitingUser } = use(TimelineRowActivityCtx);
+  const collapseThreadKey = resolveCollapseThreadKey(ctx);
+  const collapseGroupId = row.collapseGroupId ?? row.id;
+  const collapseState = useThreadResponseCollapseState(collapseThreadKey);
+  const forceExpanded =
+    Boolean(ctx.findActive) ||
+    ctx.citationRequest?.citation.messageId === row.id ||
+    ctx.citationRequest?.citation.messageId === collapseGroupId;
+  const isCollapsed =
+    !forceExpanded &&
+    isAssistantResponseCollapsed(
+      collapseState,
+      collapseGroupId,
+      row.createdAt,
+      Boolean(row.collapseStreaming),
+    );
+  const appLabel = `${row.mcpApp.server} · ${row.mcpApp.tool}`;
 
   return (
-    <div className="min-w-0 px-1">
-      <McpAppFrame
-        key={row.mcpApp.attachmentId}
-        environmentId={ctx.activeThreadEnvironmentId}
-        threadId={row.sourceThreadId}
-        conversationThreadId={ctx.threadRef?.threadId ?? row.sourceThreadId}
-        itemId={row.itemId}
-        revision={row.revision}
-        app={row.mcpApp}
-        onSendMessage={ctx.onSendAppMessage}
-        awaitingUser={awaitingUser}
-        onFullscreenChange={(fullscreen) => ctx.onAppFullscreenChange(row.id, fullscreen)}
-      />
+    <div className="min-w-0 px-1" data-collapse-group-id={collapseGroupId}>
+      {isCollapsed ? (
+        <button
+          type="button"
+          data-card-collapsed-preview="mcp-app"
+          onClick={(event) =>
+            toggleCollapseGroupWithCenterScroll(
+              collapseThreadKey,
+              collapseGroupId,
+              false,
+              event.currentTarget,
+              ctx.listRef,
+            )
+          }
+          title="点击展开交互卡片与本轮回答"
+          className="my-0.5 flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border/65 bg-muted/30 px-2.5 py-1.5 text-left text-xs select-none transition-colors duration-150 hover:border-border hover:bg-muted/50"
+        >
+          <LayoutGridIcon className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+            交互卡片
+          </span>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{appLabel}</span>
+          <span className="shrink-0 text-[11px] text-muted-foreground/75">已折叠</span>
+        </button>
+      ) : (
+        <McpAppFrame
+          key={row.mcpApp.attachmentId}
+          environmentId={ctx.activeThreadEnvironmentId}
+          threadId={row.sourceThreadId}
+          conversationThreadId={ctx.threadRef?.threadId ?? row.sourceThreadId}
+          itemId={row.itemId}
+          revision={row.revision}
+          app={row.mcpApp}
+          onSendMessage={ctx.onSendAppMessage}
+          awaitingUser={awaitingUser}
+          onFullscreenChange={(fullscreen) => ctx.onAppFullscreenChange(row.id, fullscreen)}
+        />
+      )}
+      {row.collapseStandalone && !row.collapseStreaming ? (
+        <div className="mt-1.5 flex items-center gap-2">
+          <ResponseCollapseToggleButton
+            collapsed={isCollapsed}
+            onToggle={(triggerEl) =>
+              toggleCollapseGroupWithCenterScroll(
+                collapseThreadKey,
+                collapseGroupId,
+                !isCollapsed,
+                triggerEl,
+                ctx.listRef,
+              )
+            }
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

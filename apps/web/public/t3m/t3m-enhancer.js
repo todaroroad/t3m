@@ -3595,17 +3595,18 @@
           }
           [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-tray {
             width: 52px;
+            padding: 2px 2px 3px;
           }
           [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-tray .t3-rail-btn {
-            width: 48px;
+            width: 100%;
           }
           [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-tray .t3-rail-label {
-            width: 48px;
-            max-width: 48px;
+            width: 100%;
+            max-width: 100%;
           }
           [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-sec-pill {
-            width: 46px;
-            padding: 0 3px;
+            width: 100%;
+            padding: 0 2px;
             font-size: 9px;
           }
           [data-slot="sidebar"][data-mobile="true"][data-rail-mounted="1"] .t3-rail-reg-head {
@@ -3665,9 +3666,9 @@
         }
         .t3-rail-tray {
           position: relative;
-          width: 60px;
+          width: 62px;
           border-radius: 13px;
-          padding: 3px 0 3px;
+          padding: 3px 3px 4px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -3676,18 +3677,18 @@
           box-sizing: border-box;
         }
         .t3-rail-tray[data-collapsed="1"] {
-          padding: 2px 0;
+          padding: 3px;
           gap: 0;
         }
 
-        /* Favorites circular-badge tray (Scheme B surface + Scheme C collapsible pill) */
+        /* Version C: Apple elevated matte micro-islands (zero vertical side lines, status dots) */
         .t3-rail-tray--fav {
-          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 3.8%, transparent);
-          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 11%, transparent);
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 3.2%, transparent);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 3px rgba(0, 0, 0, 0.22);
         }
         :root:not(.dark) .t3-rail-tray--fav {
-          background: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 3.5%, rgba(255, 255, 255, 0.58));
-          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 12%, transparent);
+          background: rgba(255, 255, 255, 0.56);
+          box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
         }
 
         .t3-rail-favs-list {
@@ -3717,27 +3718,16 @@
           padding-top: 1px;
         }
 
-        /* Pinned projects warm-anchor tray inside scroll area */
+        /* Pinned projects elevated matte micro-island inside scroll area (zero left vertical line) */
         .t3-rail-tray--pin {
           margin-top: 1px;
           margin-bottom: 4px;
-          background: color-mix(in srgb, var(--primary) 6%, transparent);
-          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 24%, transparent);
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 4.5%, rgba(30, 41, 59, 0.42));
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 2px 6px rgba(0, 0, 0, 0.28);
         }
         :root:not(.dark) .t3-rail-tray--pin {
-          background: color-mix(in srgb, var(--primary) 7%, rgba(255, 255, 255, 0.68));
-          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent);
-        }
-        .t3-rail-tray--pin:not([data-collapsed="1"])::before {
-          content: "";
-          position: absolute;
-          left: 2px;
-          top: 25px;
-          bottom: 8px;
-          width: 2px;
-          border-radius: 2px;
-          background: color-mix(in srgb, var(--primary) 72%, transparent);
-          pointer-events: none;
+          background: rgba(255, 255, 255, 0.9);
+          box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.06);
         }
         .t3-rail-pin-list {
           width: 100%;
@@ -3750,16 +3740,16 @@
           display: none;
         }
 
-        /* Collapsible section pill header */
+        /* Borderless integrated collapsible island header with semantic status dot */
         .t3-rail-sec-pill {
           position: relative;
-          width: 54px;
+          width: 100%;
           height: 19px;
-          padding: 0 4px;
+          padding: 0 3px;
           border-radius: 7px;
-          border: 1px solid transparent;
+          border: 0;
           background: transparent;
-          color: var(--sidebar-muted-foreground, var(--muted-foreground));
+          color: var(--sidebar-foreground, var(--foreground));
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -3771,8 +3761,9 @@
           outline: none;
           box-sizing: border-box;
           flex-shrink: 0;
+          white-space: nowrap;
           -webkit-app-region: no-drag;
-          transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 90ms ease;
+          transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 90ms ease;
         }
         .t3-rail-sec-pill:active {
           transform: scale(0.96);
@@ -3780,58 +3771,62 @@
         .t3-rail-sec-pill:focus-visible {
           box-shadow: 0 0 0 2px var(--focus, var(--primary));
         }
-        .t3-rail-sec-pill--fav {
-          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 5.5%, transparent);
-          border-color: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 11%, transparent);
-          color: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 84%, transparent);
+        .t3-rail-sec-pill--fav,
+        .t3-rail-sec-pill--pin {
+          background: transparent;
+          color: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 90%, transparent);
         }
-        .t3-rail-sec-pill--fav:hover {
-          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 10%, transparent);
+        .t3-rail-sec-pill--fav:hover,
+        .t3-rail-sec-pill--pin:hover {
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 7%, transparent);
           color: var(--sidebar-foreground, var(--foreground));
         }
-        :root:not(.dark) .t3-rail-sec-pill--fav {
-          background: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 6%, rgba(255, 255, 255, 0.72));
-          border-color: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 13%, transparent);
-          color: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 84%, transparent);
-        }
-        .t3-rail-sec-pill--pin {
-          background: color-mix(in srgb, var(--primary) 13%, transparent);
-          border-color: color-mix(in srgb, var(--primary) 28%, transparent);
-          color: color-mix(in srgb, var(--primary) 92%, var(--sidebar-foreground, var(--foreground)) 8%);
-        }
-        .t3-rail-sec-pill--pin:hover {
-          background: color-mix(in srgb, var(--primary) 20%, transparent);
-        }
+        :root:not(.dark) .t3-rail-sec-pill--fav,
         :root:not(.dark) .t3-rail-sec-pill--pin {
-          background: color-mix(in srgb, var(--primary) 14%, rgba(255, 255, 255, 0.72));
-          border-color: color-mix(in srgb, var(--primary) 34%, transparent);
-          color: color-mix(in srgb, var(--primary) 76%, #0f172a 24%);
+          color: color-mix(in srgb, var(--contrast-sidebar-foreground, var(--foreground)) 90%, transparent);
         }
-        .t3-rail-sec-pill[data-collapsed="1"][data-has-active="1"]::after {
-          content: "";
-          position: absolute;
-          left: -2px;
-          top: 50%;
-          transform: translateY(-50%);
-          width: 3px;
-          height: 11px;
-          border-radius: 0 3px 3px 0;
-          background: var(--primary);
+        :root:not(.dark) .t3-rail-sec-pill--fav:hover,
+        :root:not(.dark) .t3-rail-sec-pill--pin:hover {
+          background: rgba(15, 23, 42, 0.06);
+          color: var(--contrast-sidebar-foreground, var(--foreground));
+        }
+        .t3-rail-sec-pill[data-collapsed="1"][data-has-active="1"] {
+          background: color-mix(in srgb, var(--primary) 13%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent);
         }
         .t3-rail-sec-pill-left {
           display: inline-flex;
           align-items: center;
-          gap: 1.5px;
+          gap: 2px;
           min-width: 0;
           pointer-events: none;
+        }
+        .t3-rail-sec-dot {
+          width: 5px;
+          height: 5px;
+          border-radius: 999px;
+          flex-shrink: 0;
+        }
+        .t3-rail-sec-dot--fav {
+          background: #2dd4bf;
+        }
+        :root:not(.dark) .t3-rail-sec-dot--fav {
+          background: #0d9488;
+        }
+        .t3-rail-sec-dot--pin {
+          background: #f59e0b;
+        }
+        :root:not(.dark) .t3-rail-sec-dot--pin {
+          background: #d97706;
         }
         .t3-rail-sec-chev {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 10px;
-          height: 10px;
+          width: 9px;
+          height: 9px;
           flex-shrink: 0;
+          opacity: 0.72;
           transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
         }
         .t3-rail-sec-pill[data-collapsed="1"] .t3-rail-sec-chev {
@@ -3840,24 +3835,25 @@
         .t3-rail-sec-cnt {
           font-variant-numeric: tabular-nums;
           font-size: 9px;
-          opacity: 0.86;
+          color: var(--sidebar-muted-foreground, var(--muted-foreground));
+          opacity: 0.9;
           flex-shrink: 0;
           pointer-events: none;
         }
 
         /* Subtle regular-projects zone header + bare-rail list */
         .t3-rail-reg-head {
-          width: 56px;
-          height: 16px;
+          width: 54px;
+          height: 15px;
           margin: 2px 0 1px;
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 3px;
-          font-size: 9.5px;
+          gap: 4px;
+          font-size: 9px;
           font-weight: 600;
           color: var(--sidebar-muted-foreground, var(--muted-foreground));
-          opacity: 0.85;
+          opacity: 0.74;
           flex-shrink: 0;
           user-select: none;
         }
@@ -3877,14 +3873,37 @@
         }
 
         .t3-rail-tray .t3-rail-btn {
-          width: 56px;
+          width: 100%;
+          border-radius: 9px;
         }
-        .t3-rail-tray .t3-rail-btn[aria-selected="true"]::before {
-          left: -2px;
+        .t3-rail-tray .t3-rail-btn:hover {
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 7.5%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 7%, transparent);
+        }
+        :root:not(.dark) .t3-rail-tray .t3-rail-btn:hover {
+          background: rgba(15, 23, 42, 0.055);
+          box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.07);
+        }
+        .t3-rail-tray .t3-rail-btn[aria-selected="true"],
+        .t3-rail-tray .t3-rail-btn[data-popover-open="1"] {
+          background: color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 10.5%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-foreground, var(--foreground)) 9%, transparent);
+        }
+        :root:not(.dark) .t3-rail-tray .t3-rail-btn[aria-selected="true"],
+        :root:not(.dark) .t3-rail-tray .t3-rail-btn[data-popover-open="1"] {
+          background: rgba(15, 23, 42, 0.085);
+          box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.11);
+        }
+        .t3-rail-tray .t3-rail-btn[aria-selected="true"]::before,
+        .t3-rail-tray .t3-rail-btn[data-popover-open="1"]::before {
+          display: none;
+          content: none;
         }
         .t3-rail-tray .t3-rail-label {
-          width: 54px;
-          max-width: 54px;
+          width: 100%;
+          max-width: 100%;
+          padding: 0 2px;
+          box-sizing: border-box;
         }
         .t3-rail-btn.t3-rail-btn--fav {
           min-height: 46px;
@@ -3900,7 +3919,7 @@
           color: var(--sidebar-foreground, var(--foreground));
         }
         .t3-rail-tray--pin .t3-rail-btn {
-          min-height: 50px;
+          min-height: 48px;
           padding: 4px 1px 4px;
         }
         .t3-rail-btn.t3-rail-btn--fav-plus {
@@ -6867,7 +6886,7 @@
         const favPill = document.createElement("button");
         favPill.type = "button";
         favPill.className = "t3-rail-sec-pill t3-rail-sec-pill--fav";
-        favPill.innerHTML = `<span class="t3-rail-sec-pill-left"><span class="t3-rail-sec-chev">${svgIcon("chevron-down", 10)}</span><span>收藏</span></span><span class="t3-rail-sec-cnt">0</span>`;
+        favPill.innerHTML = `<span class="t3-rail-sec-pill-left"><span class="t3-rail-sec-chev">${svgIcon("chevron-down", 9)}</span><span class="t3-rail-sec-dot t3-rail-sec-dot--fav" aria-hidden="true"></span><span>收藏</span></span><span class="t3-rail-sec-cnt">0</span>`;
         favPill.addEventListener("click", () => {
           hideRailTooltip();
           closeRailContextMenu();
@@ -6967,7 +6986,7 @@
         const pinPill = document.createElement("button");
         pinPill.type = "button";
         pinPill.className = "t3-rail-sec-pill t3-rail-sec-pill--pin";
-        pinPill.innerHTML = `<span class="t3-rail-sec-pill-left"><span class="t3-rail-sec-chev">${svgIcon("chevron-down", 10)}</span><span>置顶</span></span><span class="t3-rail-sec-cnt">0</span>`;
+        pinPill.innerHTML = `<span class="t3-rail-sec-pill-left"><span class="t3-rail-sec-chev">${svgIcon("chevron-down", 9)}</span><span class="t3-rail-sec-dot t3-rail-sec-dot--pin" aria-hidden="true"></span><span>置顶</span></span><span class="t3-rail-sec-cnt">0</span>`;
         pinPill.addEventListener("click", () => {
           hideRailTooltip();
           closeRailContextMenu();

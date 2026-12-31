@@ -14,7 +14,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
-import { AssistantTimelineRow } from "../../components/chat/TimelineAssistantRows";
+import {
+  AssistantTimelineRow,
+  HtmlRenderTimelineRow,
+} from "../../components/chat/TimelineAssistantRows";
 import { ScrollToEndButton } from "../../components/chat/TimelineOverlays";
 import {
   TimelineRowActivityCtx,
@@ -172,8 +175,8 @@ describe("T3M Sidebar Palette B bands & tree connectors (dark + light)", () => {
       expect(workStyle.backgroundColor).not.toBe(regStyle.backgroundColor);
       expect(pinStyle.backgroundColor).not.toBe(regStyle.backgroundColor);
       expect(workStyle.backgroundColor).not.toBe(pinStyle.backgroundColor);
-      expect(workStyle.boxShadow).toContain("inset");
-      expect(pinStyle.boxShadow).toContain("inset");
+      expect(workStyle.boxShadow).toBe("none");
+      expect(pinStyle.boxShadow).toBe("none");
       expect(getComputedStyle(recentSep).display).toBe("block");
       expect(donePill.getBoundingClientRect().width).toBeGreaterThan(20);
       expect(pillStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
@@ -205,8 +208,8 @@ describe("T3M Sidebar Palette B bands & tree connectors (dark + light)", () => {
   });
 });
 
-describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () => {
-  it("eliminates duplicate stacked 收起回答 buttons and enables bottom quick-bar collapse/expand all", async () => {
+describe("Unified turn collapse (cards + text), same-spot toggle, center scroll, and collapse-all", () => {
+  it("folds HTML cards together with text replies, locks toggle in same spot, centers viewport on collapse & start-of-turn on expand, and clamps last message naturally", async () => {
     await page.viewport(1280, 800);
     const envId = EnvironmentId.make("env-test");
     const threadId = ThreadId.make("thread-collapse-test");
@@ -215,25 +218,37 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
 
     const shortId = MessageId.make("asst-short");
     const longId = MessageId.make("asst-long");
+    const lastId = MessageId.make("asst-last");
     const longText = [
-      "这次我把 12 月推特上三份高赞外文实测原图全部核验了一遍。",
+      "这次我把 12 月推特上三份高赞外文实测原图全部核验了一遍，并整理出完整对比结论。",
       "",
-      "一、第一梯队：最稳、几乎无跑路风险",
-      "1. CoinCards — 老牌合规礼品卡通道，支持多币种。",
-      "2. Cake Pay — 钱包原生集成，到账稳定且费率透明。",
-      "3. Bitrefill — 覆盖面最广，客服响应速度在同类里最好。",
+      ...Array.from(
+        { length: 24 },
+        (_, idx) =>
+          `${idx + 1}. 核验条目 #${idx + 1} — 费率透明、通道稳定，适合高频调用与长期归档追踪。`,
+      ),
     ].join("\n");
+
+    const htmlRow: Extract<TimelineRow, { kind: "html-render" }> = {
+      id: "html-1",
+      kind: "html-render",
+      createdAt: "2026-12-30T07:00:50.000Z",
+      htmlRender: { attachmentId: "att-1", title: "左侧导航栏 3 套方案对比", height: 380 },
+      collapseGroupId: longId,
+      collapseStandalone: false,
+      collapseStreaming: false,
+    };
 
     const shortRow: Extract<TimelineRow, { kind: "message" }> = {
       id: "row-short",
       kind: "message",
-      createdAt: "2026-12-30T07:00:00.000Z",
+      createdAt: "2026-12-30T07:00:55.000Z",
       message: {
         id: shortId,
         role: "assistant",
         text: "正在解析 12 月推特上三份高赞实测清单的原图…",
-        createdAt: "2026-12-30T07:00:00.000Z",
-        updatedAt: "2026-12-30T07:00:05.000Z",
+        createdAt: "2026-12-30T07:00:55.000Z",
+        updatedAt: "2026-12-30T07:00:56.000Z",
         streaming: false,
         runId: null,
       },
@@ -241,6 +256,7 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
       assistantMetaBelow: false,
       showAssistantCopyButton: false,
       assistantCopyStreaming: false,
+      collapseGroupId: longId,
     };
 
     const longRow: Extract<TimelineRow, { kind: "message" }> = {
@@ -260,6 +276,28 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
       assistantMetaBelow: false,
       showAssistantCopyButton: true,
       assistantCopyStreaming: false,
+      collapseGroupId: longId,
+      hasCollapseCompanionCards: true,
+    };
+
+    const lastRow: Extract<TimelineRow, { kind: "message" }> = {
+      id: "row-last",
+      kind: "message",
+      createdAt: "2026-12-30T07:10:00.000Z",
+      message: {
+        id: lastId,
+        role: "assistant",
+        text: "这是会话末尾最后一段较长总结。\n\n".repeat(12),
+        createdAt: "2026-12-30T07:10:00.000Z",
+        updatedAt: "2026-12-30T07:10:15.000Z",
+        streaming: false,
+        runId: null,
+      },
+      showAssistantMeta: true,
+      assistantMetaBelow: false,
+      showAssistantCopyButton: true,
+      assistantCopyStreaming: false,
+      collapseGroupId: lastId,
     };
 
     const sharedState: TimelineRowSharedState = {
@@ -290,7 +328,14 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
       findActive: false,
       onImageExpand: vi.fn(),
       onOpenToolDiff: undefined,
-      renderHtmlRender: undefined,
+      renderHtmlRender: (row) => (
+        <div
+          data-testid="mock-html-frame"
+          style={{ height: 380, background: "rgba(59,130,246,0.12)", borderRadius: 12 }}
+        >
+          {row.htmlRender.title}
+        </div>
+      ),
       turnItemSource: undefined,
       onOpenThread: vi.fn(),
       workflowOpening: null,
@@ -323,7 +368,6 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
       liveAnswerPreview: null,
     };
 
-    // Drive the exact ChatView selector pipeline (quiet turn items -> headerAssistantMessages)
     const serverQuietRows = [
       {
         item: {
@@ -335,18 +379,20 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
       {
         item: {
           type: "assistant_message",
-          messageId: shortId,
-          startedAt: DateTime.makeUnsafe("2026-12-30T07:00:00.000Z"),
-          completedAt: DateTime.makeUnsafe("2026-12-30T07:00:05.000Z"),
+          messageId: longId,
+          runId: "run-1",
+          startedAt: DateTime.makeUnsafe("2026-12-30T07:01:00.000Z"),
+          completedAt: DateTime.makeUnsafe("2026-12-30T07:03:24.000Z"),
           streaming: false,
         },
       },
       {
         item: {
           type: "assistant_message",
-          messageId: longId,
-          startedAt: DateTime.makeUnsafe("2026-12-30T07:01:00.000Z"),
-          completedAt: DateTime.makeUnsafe("2026-12-30T07:03:24.000Z"),
+          messageId: lastId,
+          runId: "run-2",
+          startedAt: DateTime.makeUnsafe("2026-12-30T07:10:00.000Z"),
+          completedAt: DateTime.makeUnsafe("2026-12-30T07:10:15.000Z"),
           streaming: false,
         },
       },
@@ -364,12 +410,25 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
       <TooltipProvider>
         <TimelineRowCtx value={sharedState}>
           <TimelineRowActivityCtx value={activityState}>
-            <div className="relative min-h-[520px] pb-20">
-              <div data-testid="short-wrapper">
-                <AssistantTimelineRow row={shortRow} />
-              </div>
-              <div data-testid="long-wrapper">
-                <AssistantTimelineRow row={longRow} />
+            <div className="relative">
+              <div
+                data-testid="timeline-scroller"
+                style={{ height: 480, overflowY: "auto", padding: "0 16px" }}
+              >
+                <div style={{ height: 900 }}>历史消息占位</div>
+                <div data-testid="turn-1">
+                  <HtmlRenderTimelineRow row={htmlRow} />
+                  <div data-testid="short-wrapper">
+                    <AssistantTimelineRow row={shortRow} />
+                  </div>
+                  <div data-testid="long-wrapper">
+                    <AssistantTimelineRow row={longRow} />
+                  </div>
+                </div>
+                <div style={{ height: 900 }}>后续消息占位</div>
+                <div data-testid="turn-last">
+                  <AssistantTimelineRow row={lastRow} />
+                </div>
               </div>
               <ScrollToEndButton
                 bottom={8}
@@ -385,20 +444,100 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
       </TooltipProvider>,
     );
 
-    // 1. Short intermediate commentary must render ZERO 收起回答 buttons (no top, no orphan bottom)
-    const shortWrapper = screen.container.querySelector<HTMLElement>(
-      '[data-testid="short-wrapper"]',
+    const scroller = screen.container.querySelector<HTMLElement>(
+      '[data-testid="timeline-scroller"]',
     )!;
-    expect(shortWrapper.querySelectorAll("button").length).toBe(0);
+    const turn1 = screen.container.querySelector<HTMLElement>('[data-testid="turn-1"]')!;
+    const turnLast = screen.container.querySelector<HTMLElement>('[data-testid="turn-last"]')!;
 
-    // 2. Long final reply renders exactly 1 top toggle + 1 inline bottom meta toggle
-    const longWrapper = screen.container.querySelector<HTMLElement>(
-      '[data-testid="long-wrapper"]',
+    // 1. ZERO top collapse buttons anywhere; EXACTLY ONE meta toggle button in Turn 1
+    expect(screen.container.querySelectorAll('[data-assistant-collapse-top="true"]').length).toBe(
+      0,
+    );
+    const metaBtnBefore = turn1.querySelector<HTMLButtonElement>(
+      '[data-assistant-collapse-meta="true"]',
+    );
+    expect(metaBtnBefore).toBeInstanceOf(HTMLButtonElement);
+    expect(metaBtnBefore!.textContent).toContain("收起回答");
+    expect(turn1.querySelector('[data-testid="mock-html-frame"]')).toBeInstanceOf(HTMLElement);
+    const xBefore = metaBtnBefore!.getBoundingClientRect().left;
+
+    // 2. Scroll down near bottom of Turn 1 and click 收起回答
+    scroller.scrollTop = 1450;
+    await userEvent.click(metaBtnBefore!);
+
+    // HTML card + intermediate message + final reply ALL collapse together; toggle stays in exact same X spot
+    await vi.waitFor(() => {
+      expect(turn1.querySelector('[data-testid="mock-html-frame"]')).toBeNull();
+      expect(turn1.querySelector('[data-card-collapsed-preview="html-render"]')).toBeInstanceOf(
+        HTMLElement,
+      );
+      const collapsedPreview = turn1.querySelector<HTMLElement>(
+        '[data-assistant-collapsed-preview="true"]',
+      );
+      expect(collapsedPreview).toBeInstanceOf(HTMLElement);
+      expect(collapsedPreview!.textContent).not.toContain("展开回答");
+
+      const metaBtnCollapsed = turn1.querySelector<HTMLButtonElement>(
+        '[data-assistant-collapse-meta="true"]',
+      );
+      expect(metaBtnCollapsed).toBeInstanceOf(HTMLButtonElement);
+      expect(metaBtnCollapsed!.textContent).toContain("展开回答");
+      expect(
+        Math.abs(metaBtnCollapsed!.getBoundingClientRect().left - xBefore),
+      ).toBeLessThanOrEqual(1.5);
+
+      // Collapsed turn midpoint lands at viewport vertical center (50%)
+      const sRect = scroller.getBoundingClientRect();
+      const tRect = turn1.getBoundingClientRect();
+      const midOffset = (tRect.top + tRect.bottom) / 2 - sRect.top;
+      expect(Math.abs(midOffset - sRect.height / 2)).toBeLessThanOrEqual(16);
+    });
+
+    // 3. Click the SAME button (展开回答) -> HTML card & text both expand, and START edge lands at viewport center (50%)
+    const metaBtnCollapsed = turn1.querySelector<HTMLButtonElement>(
+      '[data-assistant-collapse-meta="true"]',
     )!;
-    expect(longWrapper.querySelectorAll('[data-assistant-collapse-top="true"]').length).toBe(1);
-    expect(longWrapper.querySelectorAll('[data-assistant-collapse-meta="true"]').length).toBe(1);
+    await userEvent.click(metaBtnCollapsed);
 
-    // 3. Expand bottom quick-bar tools capsule & verify collapse-all button is ENABLED
+    await vi.waitFor(() => {
+      expect(turn1.querySelector('[data-testid="mock-html-frame"]')).toBeInstanceOf(HTMLElement);
+      const metaBtnExpanded = turn1.querySelector<HTMLButtonElement>(
+        '[data-assistant-collapse-meta="true"]',
+      );
+      expect(metaBtnExpanded).toBeInstanceOf(HTMLButtonElement);
+      expect(metaBtnExpanded!.textContent).toContain("收起回答");
+
+      // START (top edge) of Turn 1 lands at viewport vertical center (50%) — NOT the middle of the long turn
+      const sRect = scroller.getBoundingClientRect();
+      const tRect = turn1.getBoundingClientRect();
+      const startOffset = tRect.top - sRect.top;
+      expect(Math.abs(startOffset - sRect.height / 2)).toBeLessThanOrEqual(16);
+    });
+
+    // 4. Collapse very last message at bottom -> clamps naturally to maxScrollTop (Option 1)
+    scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
+    const lastMetaBtn = turnLast.querySelector<HTMLButtonElement>(
+      '[data-assistant-collapse-meta="true"]',
+    )!;
+    await userEvent.click(lastMetaBtn);
+    await vi.waitFor(() => {
+      expect(turnLast.querySelector('[data-assistant-collapsed-preview="true"]')).toBeInstanceOf(
+        HTMLElement,
+      );
+      const maxScrollTop = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      expect(Math.abs(scroller.scrollTop - maxScrollTop)).toBeLessThanOrEqual(2);
+    });
+
+    // Expand last turn back before testing bottom quick-bar collapse-all
+    await userEvent.click(
+      turnLast.querySelector<HTMLButtonElement>('[data-assistant-collapse-meta="true"]')!,
+    );
+    await vi.waitFor(() => {
+      expect(turnLast.querySelector('[data-assistant-collapsed-preview="true"]')).toBeNull();
+    });
+
+    // 5. Bottom quick-bar collapse-all (><) collapses BOTH turns + HTML card and expands all cleanly
     const expandToolsBtn = screen.container.querySelector<HTMLButtonElement>(
       '[data-bottom-tools-capsule="collapsed"]',
     )!;
@@ -410,19 +549,23 @@ describe("Assistant reply collapse buttons & bottom quick-bar collapse-all", () 
     expect(collapseAllBtn.disabled).toBe(false);
     expect(collapseAllBtn.getAttribute("aria-pressed")).toBe("false");
 
-    // 4. Click collapse-all -> both replies collapse and long reply does NOT duplicate 展开回答 in inline meta
     await userEvent.click(collapseAllBtn);
     expect(collapseAllBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(shortWrapper.textContent).toContain("展开回答");
-    expect(longWrapper.textContent).toContain("展开回答");
-    expect(longWrapper.querySelectorAll('[data-assistant-collapse-top="true"]').length).toBe(0);
-    expect(longWrapper.querySelectorAll('[data-assistant-collapse-meta="true"]').length).toBe(0);
+    expect(turn1.querySelector('[data-card-collapsed-preview="html-render"]')).toBeInstanceOf(
+      HTMLElement,
+    );
+    expect(turn1.querySelector('[data-assistant-collapse-meta="true"]')?.textContent).toContain(
+      "展开回答",
+    );
+    expect(turnLast.querySelector('[data-assistant-collapse-meta="true"]')?.textContent).toContain(
+      "展开回答",
+    );
 
-    // 5. Click collapse-all again -> both replies expand back cleanly
     await userEvent.click(collapseAllBtn);
     expect(collapseAllBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(shortWrapper.querySelectorAll("button").length).toBe(0);
-    expect(longWrapper.querySelectorAll('[data-assistant-collapse-top="true"]').length).toBe(1);
-    expect(longWrapper.querySelectorAll('[data-assistant-collapse-meta="true"]').length).toBe(1);
+    expect(turn1.querySelector('[data-testid="mock-html-frame"]')).toBeInstanceOf(HTMLElement);
+    expect(turn1.querySelector('[data-assistant-collapse-meta="true"]')?.textContent).toContain(
+      "收起回答",
+    );
   });
 });

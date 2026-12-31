@@ -11,14 +11,12 @@
   --t3m-band-draft-ico-bg: rgba(2, 132, 199, 0.13);
 
   --t3m-band-work-bg: color-mix(in srgb, #0d9488 6.5%, var(--sidebar, #f5f5f7));
-  --t3m-band-work-left: #0d9488;
   --t3m-band-work-sep: rgba(13, 148, 136, 0.2);
   --t3m-band-work-branch: rgba(13, 148, 136, 0.36);
   --t3m-band-work-ico-fg: #0f766e;
   --t3m-band-work-ico-bg: rgba(13, 148, 136, 0.14);
 
   --t3m-band-pin-bg: color-mix(in srgb, #2563eb 6%, var(--sidebar, #f5f5f7));
-  --t3m-band-pin-left: #2563eb;
   --t3m-band-pin-sep: rgba(37, 99, 235, 0.18);
   --t3m-band-pin-branch: rgba(37, 99, 235, 0.34);
   --t3m-band-pin-ico-fg: #1d4ed8;
@@ -36,14 +34,12 @@
   --t3m-band-draft-ico-bg: rgba(186, 230, 253, 0.14);
 
   --t3m-band-work-bg: color-mix(in srgb, #14b8a6 8%, var(--sidebar, #0b0f17));
-  --t3m-band-work-left: #2dd4bf;
   --t3m-band-work-sep: rgba(45, 212, 191, 0.19);
   --t3m-band-work-branch: rgba(45, 212, 191, 0.38);
   --t3m-band-work-ico-fg: #2dd4bf;
   --t3m-band-work-ico-bg: rgba(45, 212, 191, 0.16);
 
   --t3m-band-pin-bg: color-mix(in srgb, #3b82f6 8.5%, var(--sidebar, #0b0f17));
-  --t3m-band-pin-left: #60a5fa;
   --t3m-band-pin-sep: rgba(96, 165, 250, 0.18);
   --t3m-band-pin-branch: rgba(96, 165, 250, 0.36);
   --t3m-band-pin-ico-fg: #60a5fa;
@@ -69,14 +65,12 @@ li[data-t3m-band="draft"] {
 
 li[data-t3m-band="working"] {
   background: var(--t3m-band-work-bg);
-  box-shadow: inset 2px 0 0 0 var(--t3m-band-work-left);
   --t3m-band-branch: var(--t3m-band-work-branch);
   --t3m-band-sep: var(--t3m-band-work-sep);
 }
 
 li[data-t3m-band="pinned"] {
   background: var(--t3m-band-pin-bg);
-  box-shadow: inset 2px 0 0 0 var(--t3m-band-pin-left);
   --t3m-band-branch: var(--t3m-band-pin-branch);
   --t3m-band-sep: var(--t3m-band-pin-sep);
 }

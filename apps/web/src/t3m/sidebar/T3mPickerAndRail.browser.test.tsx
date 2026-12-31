@@ -328,7 +328,11 @@ describe("t3m-enhancer left rail trays, collapse/expand, drag-to-pin, and dark/l
     const regHead = rail.querySelector<HTMLElement>(".t3-rail-reg-head")!;
     const regList = rail.querySelector<HTMLElement>(".t3-rail-reg-list")!;
 
-    // 1. Dark & Light theme real computed styling verification
+    // 1. Dark & Light theme real computed styling verification (Version C matte micro-islands, zero left vertical bars)
+    const favDot = favPill.querySelector<HTMLElement>(".t3-rail-sec-dot--fav") ?? null;
+    const pinDot = pinPill.querySelector<HTMLElement>(".t3-rail-sec-dot--pin") ?? null;
+    expect(favDot).toBeInstanceOf(HTMLElement);
+    expect(pinDot).toBeInstanceOf(HTMLElement);
     for (const mode of ["dark", "light"] as const) {
       document.documentElement.classList.toggle("dark", mode === "dark");
       const favTrayStyle = getComputedStyle(favTray);
@@ -339,6 +343,15 @@ describe("t3m-enhancer left rail trays, collapse/expand, drag-to-pin, and dark/l
       expect(pinTrayStyle.boxShadow).not.toBe("none");
       expect(favPillStyle.color).not.toBe(favPillStyle.backgroundColor);
       expect(pinPillStyle.color).not.toBe(pinPillStyle.backgroundColor);
+      // Zero left vertical bar occlusion on pinned island & active island buttons
+      expect(getComputedStyle(pinTray, "::before").content).toBe("none");
+      const activePinBtn = pinList.querySelector<HTMLElement>('button[aria-selected="true"]');
+      expect(activePinBtn).toBeInstanceOf(HTMLElement);
+      expect(getComputedStyle(activePinBtn!, "::before").content).toBe("none");
+      const trayRect = pinTray.getBoundingClientRect();
+      const btnRect = activePinBtn!.getBoundingClientRect();
+      expect(btnRect.left).toBeGreaterThanOrEqual(trayRect.left + 2);
+      expect(btnRect.right).toBeLessThanOrEqual(trayRect.right - 2);
     }
     document.documentElement.classList.add("dark");
 
