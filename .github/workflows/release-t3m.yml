@@ -34,6 +34,14 @@ on:
         required: false
         default: ""
         type: string
+      macos_runner:
+        description: "Primary GitHub macOS arm64 runner image for async macOS workflow (fallback uses alternate active pool)"
+        required: false
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-26
 
 concurrency:
   group: t3m-release
@@ -42,7 +50,7 @@ concurrency:
 permissions:
   contents: write
   issues: write
-  actions: read
+  actions: write
 
 jobs:
   prepare_and_build_bundle:
@@ -54,6 +62,7 @@ jobs:
       build_windows: ${{ steps.sync.outputs.build_windows }}
       build_macos: ${{ steps.sync.outputs.build_macos }}
       build_linux: ${{ steps.sync.outputs.build_linux }}
+      macos_runner: ${{ steps.sync.outputs.macos_runner }}
       checkout_sha: ${{ steps.finalize.outputs.checkout_sha }}
       release_version: ${{ steps.sync.outputs.release_version }}
       reuse_mode: ${{ steps.sync.outputs.reuse_mode }}
@@ -74,10 +83,15 @@ jobs:
           INPUT_TAG: ${{ inputs.official_tag || '' }}
           PLATFORM_SCOPE: ${{ inputs.platform_scope || 'all' }}
           REUSE_RELEASE_VERSION: ${{ inputs.reuse_release_version || '' }}
+          INPUT_MACOS_RUNNER: ${{ inputs.macos_runner || 'macos-15' }}
         run: |
           set -euo pipefail
 
           REUSE_VER="${REUSE_RELEASE_VERSION#v}"
+          MACOS_RUNNER="macos-15"
+          if [[ "${INPUT_MACOS_RUNNER}" == "macos-26" ]]; then
+            MACOS_RUNNER="macos-26"
+          fi
           BUILD_WINDOWS="false"
           BUILD_MACOS="false"
           BUILD_LINUX="false"
@@ -93,6 +107,7 @@ jobs:
           echo "build_windows=${BUILD_WINDOWS}" >> "$GITHUB_OUTPUT"
           echo "build_macos=${BUILD_MACOS}" >> "$GITHUB_OUTPUT"
           echo "build_linux=${BUILD_LINUX}" >> "$GITHUB_OUTPUT"
+          echo "macos_runner=${MACOS_RUNNER}" >> "$GITHUB_OUTPUT"
 
           OFFICIAL_REPO="pingdotgg/t3code"
           RECORDED_TAG=""
@@ -629,8 +644,8 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      - name: Upload verified JS bundle (for Windows & macOS jobs)
-        if: steps.sync.outputs.should_build == 'true' && steps.build_verify.outcome == 'success' && (steps.sync.outputs.build_windows == 'true' || steps.sync.outputs.build_macos == 'true')
+      - name: Upload verified JS bundle (for Windows job)
+        if: steps.sync.outputs.should_build == 'true' && steps.build_verify.outcome == 'success' && steps.sync.outputs.build_windows == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: js-bundle
@@ -782,135 +797,14 @@ jobs:
           path: release-win-publish/*
           if-no-files-found: error
 
-  package_macos:
-    name: Package T3M macOS arm64 Installer & Update Feed
-    needs: [prepare_and_build_bundle]
-    if: needs.prepare_and_build_bundle.outputs.should_build == 'true' && needs.prepare_and_build_bundle.outputs.build_macos == 'true'
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - name: Checkout verified commit
-        shell: bash
-        env:
-          CHECKOUT_REF: ${{ needs.prepare_and_build_bundle.outputs.checkout_sha }}
-          GIT_TERMINAL_PROMPT: "0"
-        run: |
-          set -euo pipefail
-          git init .
-          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "$CHECKOUT_REF"
-          git sparse-checkout set --no-cone '/*' '!/.repos/'
-          git -c checkout.workers=0 checkout --detach FETCH_HEAD
-
-      - name: Load public configuration
-        shell: bash
-        run: |
-          set -euo pipefail
-          for name in T3CODE_CLERK_PUBLISHABLE_KEY T3CODE_CLERK_JWT_TEMPLATE T3CODE_CLERK_CLI_OAUTH_CLIENT_ID T3CODE_RELAY_URL; do
-            value="$(sed -n "s/^${name}=//p" .env.example | head -n 1)"
-            if [[ -n "$value" ]]; then
-              echo "${name}=${value}" >> "$GITHUB_ENV"
-            fi
-          done
-          echo "T3CODE_DESKTOP_UPDATE_REPOSITORY=${GITHUB_REPOSITORY}" >> "$GITHUB_ENV"
-
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
-        with:
-          node-version-file: package.json
-          cache: false
-          run-install: false
-
-      - name: Install desktop dependencies
-        env:
-          pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
-        run: vp install --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
-
-      - name: Cache macOS resource monitor
-        id: resource_monitor_cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: native/resource-monitor/target/aarch64-apple-darwin/release/t3-resource-monitor
-          key: resource-monitor-aarch64-apple-darwin-${{ hashFiles('native/resource-monitor/Cargo.lock', 'native/resource-monitor/Cargo.toml', 'native/resource-monitor/src/**') }}
-
-      - name: Setup Rust (macOS arm64)
-        if: steps.resource_monitor_cache.outputs.cache-hit != 'true'
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
-        with:
-          toolchain: stable
-          targets: aarch64-apple-darwin
-
-      - name: Align package versions
-        env:
-          RELEASE_VERSION: ${{ needs.prepare_and_build_bundle.outputs.release_version }}
-        run: node scripts/update-release-package-versions.ts "${RELEASE_VERSION}"
-
-      - name: Download verified JS bundle
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: js-bundle
-          path: apps
-
-      - name: Build macOS arm64 DMG, ZIP & electron-updater Metadata
-        shell: bash
-        env:
-          pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
-          T3CODE_DESKTOP_WEB_ASSET_BRAND: production
-          T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: ${{ steps.resource_monitor_cache.outputs.cache-hit == 'true' }}
-          RELEASE_VERSION: ${{ needs.prepare_and_build_bundle.outputs.release_version }}
-        run: |
-          vp run dist:desktop:artifact \
-            --platform mac \
-            --target dmg \
-            --arch arm64 \
-            --build-version "${RELEASE_VERSION}" \
-            --skip-build \
-            --verbose
-
-      - name: Stage macOS Installer & electron-updater Feed
-        shell: bash
-        env:
-          RELEASE_VERSION: ${{ needs.prepare_and_build_bundle.outputs.release_version }}
-        run: |
-          set -euo pipefail
-          mkdir -p release-mac-publish
-          ls -la release/
-
-          dmg_name="T3M-${RELEASE_VERSION}-arm64.dmg"
-          zip_name="T3M-${RELEASE_VERSION}-arm64.zip"
-          for required in "release/${dmg_name}" "release/${zip_name}" "release/latest-mac.yml"; do
-            if [[ ! -f "$required" ]]; then
-              echo "ERROR: Required macOS artifact missing: $required" >&2
-              exit 1
-            fi
-          done
-
-          shopt -s nullglob
-          for f in release/*.dmg release/*.zip release/*.blockmap release/latest-mac.yml; do
-            cp "$f" release-mac-publish/
-          done
-
-          echo "=== Staged macOS artifacts ==="
-          ls -lh release-mac-publish/
-          echo "=== Generated latest-mac.yml ==="
-          cat release-mac-publish/latest-mac.yml
-
-      - name: Upload macOS Installer Artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: "T3M-${{ needs.prepare_and_build_bundle.outputs.release_version }}-macOS-arm64"
-          path: release-mac-publish/*
-          if-no-files-found: error
-
   publish_release:
-    name: Publish T3M GitHub Release (Windows, macOS & Linux)
-    needs: [prepare_and_build_bundle, package_windows, package_macos]
+    name: Publish T3M GitHub Release (Windows & Linux Immediate + Async macOS Dispatch)
+    needs: [prepare_and_build_bundle, package_windows]
     if: >-
       always() &&
       needs.prepare_and_build_bundle.result == 'success' &&
       needs.prepare_and_build_bundle.outputs.should_build == 'true' &&
-      (needs.package_windows.result == 'success' || needs.package_windows.result == 'skipped') &&
-      (needs.package_macos.result == 'success' || needs.package_macos.result == 'skipped')
+      (needs.package_windows.result == 'success' || needs.package_windows.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -921,13 +815,6 @@ jobs:
           name: "T3M-${{ needs.prepare_and_build_bundle.outputs.release_version }}-Windows-x64"
           path: release-publish
 
-      - name: Download macOS Release Artifacts
-        if: needs.prepare_and_build_bundle.outputs.build_macos == 'true'
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: "T3M-${{ needs.prepare_and_build_bundle.outputs.release_version }}-macOS-arm64"
-          path: release-publish
-
       - name: Download Linux Release Artifacts
         if: needs.prepare_and_build_bundle.outputs.build_linux == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -936,12 +823,14 @@ jobs:
           path: release-publish
 
       - name: Download Generated Release Notes
+        if: needs.prepare_and_build_bundle.outputs.build_windows == 'true' || needs.prepare_and_build_bundle.outputs.build_linux == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: "release-notes-${{ needs.prepare_and_build_bundle.outputs.release_version }}"
           path: release-notes-in
 
-      - name: Compute unified SHA256SUMS.txt & Publish GitHub Release
+      - name: Compute unified SHA256SUMS.txt & Publish Windows/Linux GitHub Release
+        if: needs.prepare_and_build_bundle.outputs.build_windows == 'true' || needs.prepare_and_build_bundle.outputs.build_linux == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -950,6 +839,7 @@ jobs:
           CHECKOUT_SHA: ${{ needs.prepare_and_build_bundle.outputs.checkout_sha }}
           OFFICIAL_TAG: ${{ needs.prepare_and_build_bundle.outputs.official_tag }}
           OFFICIAL_SHA: ${{ needs.prepare_and_build_bundle.outputs.official_sha }}
+          BUILD_MACOS: ${{ needs.prepare_and_build_bundle.outputs.build_macos }}
         run: |
           set -euo pipefail
           if [[ ! "${CHECKOUT_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
@@ -1004,6 +894,9 @@ jobs:
 
           title="T3M v${RELEASE_VERSION} for Windows, macOS & Linux [纯净官方 ${OFFICIAL_TAG} 增强版]"
           notes_file="release-notes-in/RELEASE_NOTES_BODY.md"
+          if [[ "${BUILD_MACOS}" == "true" ]]; then
+            printf '\n> **macOS 异步打包说明**：Windows 与 Linux 安装包已优先发布；macOS（Apple Silicon arm64）正在独立异步工作流中打包，完成后将自动把 `.dmg` / `.zip` / `latest-mac.yml` 补传至本版本并合并校验和。\n' >> "$notes_file"
+          fi
 
           if [[ "${RELEASE_EXISTS}" != "true" ]]; then
             LATEST_FLAG="--latest"
@@ -1025,4 +918,43 @@ jobs:
               EDIT_ARGS+=(--latest=false)
             fi
             gh release edit "$tag" "${EDIT_ARGS[@]}"
+          fi
+
+      - name: Dispatch asynchronous macOS arm64 packaging & attach workflow
+        if: needs.prepare_and_build_bundle.outputs.build_macos == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.prepare_and_build_bundle.outputs.release_version }}
+          CHECKOUT_SHA: ${{ needs.prepare_and_build_bundle.outputs.checkout_sha }}
+          OFFICIAL_TAG: ${{ needs.prepare_and_build_bundle.outputs.official_tag }}
+          OFFICIAL_SHA: ${{ needs.prepare_and_build_bundle.outputs.official_sha }}
+          MACOS_RUNNER: ${{ needs.prepare_and_build_bundle.outputs.macos_runner }}
+          REUSE_MODE: ${{ needs.prepare_and_build_bundle.outputs.reuse_mode }}
+          WIN_OR_LINUX_PUBLISHED: ${{ (needs.prepare_and_build_bundle.outputs.build_windows == 'true' || needs.prepare_and_build_bundle.outputs.build_linux == 'true') && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          ALLOW_CREATE="false"
+          if [[ "${WIN_OR_LINUX_PUBLISHED}" != "true" && "${REUSE_MODE}" != "true" ]]; then
+            ALLOW_CREATE="true"
+          fi
+          if gh workflow run release-t3m-macos.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f release_version="${RELEASE_VERSION}" \
+            -f checkout_sha="${CHECKOUT_SHA}" \
+            -f official_tag="${OFFICIAL_TAG}" \
+            -f official_sha="${OFFICIAL_SHA}" \
+            -f macos_runner="${MACOS_RUNNER}" \
+            -f allow_create_release="${ALLOW_CREATE}" \
+            -f is_auto_backfill=false; then
+            echo "Dispatched async macOS packaging workflow (release-t3m-macos.yml) for v${RELEASE_VERSION} @ ${CHECKOUT_SHA:0:9} (primary=${MACOS_RUNNER})."
+          else
+            echo "WARN: Failed to dispatch release-t3m-macos.yml; opening recovery issue without blocking Windows/Linux release." >&2
+            ISSUE_TITLE="⚠️ T3M v${RELEASE_VERSION} macOS 安装包待补传（Windows 与 Linux 已发布）"
+            EXISTING_ISSUE="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$ISSUE_TITLE in:title" --json number --jq '.[0].number // empty' 2>/dev/null || true)"
+            if [[ -z "${EXISTING_ISSUE}" ]]; then
+              BODY="$(printf 'T3M **v%s** 的 Windows x64 与 Linux x64 已优先发布，但自动派发异步 macOS 打包工作流 `release-t3m-macos.yml` 失败。\n\n可执行以下一键命令补传 macOS 安装包至 `v%s`（不会递增版本号）：\n\n```bash\ngh workflow run release-t3m-macos.yml --repo %s --ref main -f release_version=%s -f checkout_sha=%s -f macos_runner=%s\n```\n' "$RELEASE_VERSION" "$RELEASE_VERSION" "$GITHUB_REPOSITORY" "$RELEASE_VERSION" "$CHECKOUT_SHA" "$MACOS_RUNNER")"
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body "$BODY" || echo "WARN: Failed to create recovery issue." >&2
+            fi
           fi

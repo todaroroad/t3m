@@ -1,0 +1,611 @@
+name: Package & Attach T3M macOS arm64 (Async Decoupled)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Target T3M release version without leading v (e.g. 1.18.4)"
+        required: true
+        type: string
+      checkout_sha:
+        description: "Optional exact 40-char commit SHA to build (defaults to tag v<release_version> if present, else main HEAD)"
+        required: false
+        default: ""
+        type: string
+      official_tag:
+        description: "Optional upstream official tag (defaults to .official-upstream-tag in checkout)"
+        required: false
+        default: ""
+        type: string
+      official_sha:
+        description: "Optional upstream official SHA (defaults to .official-upstream-sha in checkout)"
+        required: false
+        default: ""
+        type: string
+      macos_runner:
+        description: "Primary Apple Silicon macOS runner image (fallback automatically uses the alternate active pool)"
+        required: false
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+      allow_create_release:
+        description: "Allow creating a brand-new GitHub Release when v<release_version> does not yet exist (for standalone macos-only releases)"
+        required: false
+        default: false
+        type: boolean
+      is_auto_backfill:
+        description: "Internal guard set on single-shot automatic retry to prevent recursive dispatch"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: t3m-release-macos-${{ inputs.release_version || github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  prepare_macos_bundle:
+    name: Build Verified JS Bundle & Resolve Target Commit for macOS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      release_version: ${{ steps.resolve.outputs.release_version }}
+      checkout_sha: ${{ steps.resolve.outputs.checkout_sha }}
+      official_tag: ${{ steps.resolve.outputs.official_tag }}
+      official_sha: ${{ steps.resolve.outputs.official_sha }}
+      macos_runner: ${{ steps.resolve.outputs.macos_runner }}
+      macos_fallback_runner: ${{ steps.resolve.outputs.macos_fallback_runner }}
+      allow_create_release: ${{ steps.resolve.outputs.allow_create_release }}
+      is_auto_backfill: ${{ steps.resolve.outputs.is_auto_backfill }}
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+
+      - name: Resolve exact target commit & validate against release tag
+        id: resolve
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.release_version }}
+          INPUT_SHA: ${{ inputs.checkout_sha }}
+          INPUT_OFFICIAL_TAG: ${{ inputs.official_tag }}
+          INPUT_OFFICIAL_SHA: ${{ inputs.official_sha }}
+          INPUT_MACOS_RUNNER: ${{ inputs.macos_runner || 'macos-15' }}
+          ALLOW_CREATE_RELEASE: ${{ inputs.allow_create_release == true && 'true' || 'false' }}
+          IS_AUTO_BACKFILL: ${{ inputs.is_auto_backfill == true && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          RELEASE_VERSION="${INPUT_VERSION#v}"
+          if [[ ! "${RELEASE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid release_version '${INPUT_VERSION}' (expected X.Y.Z)." >&2
+            exit 1
+          fi
+
+          git fetch --tags origin --quiet || true
+          tag="v${RELEASE_VERSION}"
+          TAG_SHA="$(git rev-parse --verify --quiet "refs/tags/${tag}^{commit}" || true)"
+
+          TARGET_SHA="${INPUT_SHA}"
+          if [[ -z "${TARGET_SHA}" ]]; then
+            if [[ -n "${TAG_SHA}" ]]; then
+              TARGET_SHA="${TAG_SHA}"
+            else
+              TARGET_SHA="$(git rev-parse HEAD)"
+            fi
+          fi
+          if [[ ! "${TARGET_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ERROR: Invalid checkout_sha '${TARGET_SHA}'." >&2
+            exit 1
+          fi
+          if [[ -n "${TAG_SHA}" && "${TAG_SHA}" != "${TARGET_SHA}" ]]; then
+            echo "ERROR: Existing tag ${tag} points to ${TAG_SHA}, refusing to build mismatched SHA ${TARGET_SHA}." >&2
+            exit 1
+          fi
+
+          git checkout --detach "${TARGET_SHA}"
+
+          OFFICIAL_TAG="${INPUT_OFFICIAL_TAG}"
+          if [[ -z "${OFFICIAL_TAG}" && -f .official-upstream-tag ]]; then
+            OFFICIAL_TAG="$(tr -d '[:space:]' < .official-upstream-tag)"
+          fi
+          OFFICIAL_SHA="${INPUT_OFFICIAL_SHA}"
+          if [[ -z "${OFFICIAL_SHA}" && -f .official-upstream-sha ]]; then
+            OFFICIAL_SHA="$(tr -d '[:space:]' < .official-upstream-sha)"
+          fi
+
+          MACOS_RUNNER="macos-15"
+          MACOS_FALLBACK_RUNNER="macos-26"
+          if [[ "${INPUT_MACOS_RUNNER}" == "macos-26" ]]; then
+            MACOS_RUNNER="macos-26"
+            MACOS_FALLBACK_RUNNER="macos-15"
+          fi
+
+          echo "release_version=${RELEASE_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "checkout_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
+          echo "official_tag=${OFFICIAL_TAG}" >> "$GITHUB_OUTPUT"
+          echo "official_sha=${OFFICIAL_SHA}" >> "$GITHUB_OUTPUT"
+          echo "macos_runner=${MACOS_RUNNER}" >> "$GITHUB_OUTPUT"
+          echo "macos_fallback_runner=${MACOS_FALLBACK_RUNNER}" >> "$GITHUB_OUTPUT"
+          echo "allow_create_release=${ALLOW_CREATE_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "is_auto_backfill=${IS_AUTO_BACKFILL}" >> "$GITHUB_OUTPUT"
+
+      - name: Load public configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in T3CODE_CLERK_PUBLISHABLE_KEY T3CODE_CLERK_JWT_TEMPLATE T3CODE_CLERK_CLI_OAUTH_CLIENT_ID T3CODE_RELAY_URL; do
+            value="$(sed -n "s/^${name}=//p" .env.example | head -n 1)"
+            if [[ -n "$value" ]]; then
+              echo "${name}=${value}" >> "$GITHUB_ENV"
+            fi
+          done
+          echo "T3CODE_DESKTOP_UPDATE_REPOSITORY=${GITHUB_REPOSITORY}" >> "$GITHUB_ENV"
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: package.json
+          cache: true
+          run-install: false
+
+      - name: Install bundle dependencies
+        run: vp install --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+
+      - name: Build & verify JS bundle for macOS
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ steps.resolve.outputs.release_version }}
+        run: |
+          set -euo pipefail
+          node scripts/update-release-package-versions.ts "${RELEASE_VERSION}"
+          vp run build:desktop
+          node t3m/scripts/upgrade-upstream.mjs --verify
+          node t3m/guards/verify-safety.mjs
+
+      - name: Generate full 3-platform Release Notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.resolve.outputs.release_version }}
+          OFFICIAL_TAG: ${{ steps.resolve.outputs.official_tag }}
+          OFFICIAL_SHA: ${{ steps.resolve.outputs.official_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-notes-out
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+
+            const ver = process.env.RELEASE_VERSION;
+            const curTag = `v${ver}`;
+            const officialTag = process.env.OFFICIAL_TAG || "";
+            const officialSha = (process.env.OFFICIAL_SHA || "").slice(0, 7);
+
+            function sh(cmd, args) {
+              try {
+                return execFileSync(cmd, args, { encoding: "utf8" }).trim();
+              } catch {
+                return "";
+              }
+            }
+
+            function extractSection(md, headingRe) {
+              const lines = md.replace(/\r\n/g, "\n").split("\n");
+              let start = -1;
+              for (let i = 0; i < lines.length; i++) {
+                if (headingRe.test(lines[i].trim())) {
+                  start = i + 1;
+                  break;
+                }
+              }
+              if (start < 0) return "";
+              const buf = [];
+              for (let i = start; i < lines.length; i++) {
+                if (/^##\s+/.test(lines[i].trim())) break;
+                buf.push(lines[i]);
+              }
+              return buf.join("\n").replace(/<!--[\s\S]*?-->/g, "").trim();
+            }
+
+            let changeBody = "";
+            const notesPath = "t3m/RELEASE_NOTES.md";
+            if (fs.existsSync(notesPath)) {
+              const md = fs.readFileSync(notesPath, "utf8");
+              const escVer = ver.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              changeBody = extractSection(md, new RegExp(`^##\\s+v?${escVer}(?:\\b|\\s|\\()`));
+            }
+            if (!changeBody) {
+              const subjects = sh("git", ["log", "--no-merges", "--pretty=format:%s", "-n", "3"])
+                .split("\n")
+                .map((s) => s.trim())
+                .filter((s) => s && !s.includes("[skip ci]"));
+              changeBody = subjects.map((s) => `- ${s}`).join("\n") || `- 例行维护构建与体验优化（基于 \`pingdotgg/t3code@${officialTag}\`）`;
+            }
+
+            const out = [
+              `### 本次更新说明（v${ver}）`,
+              "",
+              changeBody,
+              "",
+              "---",
+              `### 发行包说明（基于 T3 官方正式版 \`pingdotgg/t3code@${officialTag}\`${officialSha ? ` / \`${officialSha}\`` : ""}）`,
+              `- **Windows 桌面安装包**：\`T3M-${ver}-x64.exe\`（进程名 \`T3M.exe\`，支持应用内 \`latest.yml\` 自动检查与热更新）`,
+              `- **macOS Apple Silicon (M 系列) 安装包**：\`T3M-${ver}-arm64.dmg\` / \`T3M-${ver}-arm64.zip\`（含 \`latest-mac.yml\`；采用 ad-hoc 签名，首次拖入「应用程序」后若 Gatekeeper 提示已损坏，终端运行一次 \`xattr -cr /Applications/T3M版.app\` 即可打开）`,
+              `- **Linux 服务端/CLI 独立发行包**：\`T3M-${ver}-linux-x64.tar.gz\`（内置 Node SEA 单二进制 \`t3m\`/\`t3\`、完整增强版网页端、Linux 原生依赖与 \`libatomic.so.1\`，免环境解压即跑，适配 Debian / Ubuntu / GCP / AWS 等云服务器，支持 \`t3m-update\` 一键升级）`,
+              ""
+            ].join("\n");
+
+            fs.writeFileSync("release-notes-out/RELEASE_NOTES_BODY.md", out, "utf8");
+          '
+
+      - name: Upload verified JS bundle for macOS runners
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: "js-bundle-macos-${{ steps.resolve.outputs.release_version }}"
+          path: |
+            apps/server/dist
+            apps/desktop/dist-electron
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload clean 3-platform Release Notes
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: "release-notes-macos-${{ steps.resolve.outputs.release_version }}"
+          path: release-notes-out/RELEASE_NOTES_BODY.md
+          if-no-files-found: error
+          retention-days: 3
+
+  package_macos:
+    name: Package T3M macOS arm64 Installer & Update Feed (Primary Pool)
+    needs: [prepare_macos_bundle]
+    runs-on: ${{ needs.prepare_macos_bundle.outputs.macos_runner }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout verified commit
+        shell: bash
+        env:
+          CHECKOUT_REF: ${{ needs.prepare_macos_bundle.outputs.checkout_sha }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$CHECKOUT_REF"
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git -c checkout.workers=0 checkout --detach FETCH_HEAD
+
+      - name: Load public configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in T3CODE_CLERK_PUBLISHABLE_KEY T3CODE_CLERK_JWT_TEMPLATE T3CODE_CLERK_CLI_OAUTH_CLIENT_ID T3CODE_RELAY_URL; do
+            value="$(sed -n "s/^${name}=//p" .env.example | head -n 1)"
+            if [[ -n "$value" ]]; then
+              echo "${name}=${value}" >> "$GITHUB_ENV"
+            fi
+          done
+          echo "T3CODE_DESKTOP_UPDATE_REPOSITORY=${GITHUB_REPOSITORY}" >> "$GITHUB_ENV"
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+
+      - name: Install desktop dependencies (with retry)
+        shell: bash
+        env:
+          pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
+        run: bash t3m/scripts/ci-package-macos.sh install
+
+      - name: Cache macOS resource monitor
+        id: resource_monitor_cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: native/resource-monitor/target/aarch64-apple-darwin/release/t3-resource-monitor
+          key: resource-monitor-aarch64-apple-darwin-${{ needs.prepare_macos_bundle.outputs.macos_runner }}-${{ hashFiles('native/resource-monitor/Cargo.lock', 'native/resource-monitor/Cargo.toml', 'native/resource-monitor/src/**') }}
+
+      - name: Setup Rust (macOS arm64)
+        if: steps.resource_monitor_cache.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+
+      - name: Download verified JS bundle
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: "js-bundle-macos-${{ needs.prepare_macos_bundle.outputs.release_version }}"
+          path: apps
+
+      - name: Build & stage macOS arm64 DMG, ZIP & electron-updater Metadata (with retry)
+        shell: bash
+        env:
+          pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
+          T3CODE_DESKTOP_WEB_ASSET_BRAND: production
+          T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: ${{ steps.resource_monitor_cache.outputs.cache-hit == 'true' }}
+          RELEASE_VERSION: ${{ needs.prepare_macos_bundle.outputs.release_version }}
+        run: bash t3m/scripts/ci-package-macos.sh package
+
+      - name: Upload macOS Primary Installer Artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: "T3M-${{ needs.prepare_macos_bundle.outputs.release_version }}-macOS-arm64-primary"
+          path: release-mac-publish/*
+          if-no-files-found: error
+
+  package_macos_fallback:
+    name: Fallback Package T3M macOS arm64 (Alternate Runner Pool)
+    needs: [prepare_macos_bundle, package_macos]
+    if: >-
+      always() &&
+      needs.prepare_macos_bundle.result == 'success' &&
+      needs.package_macos.result != 'success' &&
+      needs.package_macos.result != 'skipped'
+    runs-on: ${{ needs.prepare_macos_bundle.outputs.macos_fallback_runner }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout verified commit
+        shell: bash
+        env:
+          CHECKOUT_REF: ${{ needs.prepare_macos_bundle.outputs.checkout_sha }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$CHECKOUT_REF"
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git -c checkout.workers=0 checkout --detach FETCH_HEAD
+
+      - name: Load public configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in T3CODE_CLERK_PUBLISHABLE_KEY T3CODE_CLERK_JWT_TEMPLATE T3CODE_CLERK_CLI_OAUTH_CLIENT_ID T3CODE_RELAY_URL; do
+            value="$(sed -n "s/^${name}=//p" .env.example | head -n 1)"
+            if [[ -n "$value" ]]; then
+              echo "${name}=${value}" >> "$GITHUB_ENV"
+            fi
+          done
+          echo "T3CODE_DESKTOP_UPDATE_REPOSITORY=${GITHUB_REPOSITORY}" >> "$GITHUB_ENV"
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+
+      - name: Install desktop dependencies (with retry)
+        shell: bash
+        env:
+          pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
+        run: bash t3m/scripts/ci-package-macos.sh install
+
+      - name: Cache macOS resource monitor
+        id: resource_monitor_cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: native/resource-monitor/target/aarch64-apple-darwin/release/t3-resource-monitor
+          key: resource-monitor-aarch64-apple-darwin-${{ needs.prepare_macos_bundle.outputs.macos_fallback_runner }}-${{ hashFiles('native/resource-monitor/Cargo.lock', 'native/resource-monitor/Cargo.toml', 'native/resource-monitor/src/**') }}
+
+      - name: Setup Rust (macOS arm64)
+        if: steps.resource_monitor_cache.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+
+      - name: Download verified JS bundle
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: "js-bundle-macos-${{ needs.prepare_macos_bundle.outputs.release_version }}"
+          path: apps
+
+      - name: Build & stage macOS arm64 DMG, ZIP & electron-updater Metadata (with retry)
+        shell: bash
+        env:
+          pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
+          T3CODE_DESKTOP_WEB_ASSET_BRAND: production
+          T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: ${{ steps.resource_monitor_cache.outputs.cache-hit == 'true' }}
+          RELEASE_VERSION: ${{ needs.prepare_macos_bundle.outputs.release_version }}
+        run: bash t3m/scripts/ci-package-macos.sh package
+
+      - name: Upload macOS Fallback Installer Artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: "T3M-${{ needs.prepare_macos_bundle.outputs.release_version }}-macOS-arm64-fallback"
+          path: release-mac-publish/*
+          if-no-files-found: error
+
+  attach_macos_release:
+    name: Attach macOS arm64 Assets & Merge SHA256SUMS into Release
+    needs: [prepare_macos_bundle, package_macos, package_macos_fallback]
+    if: >-
+      always() &&
+      needs.prepare_macos_bundle.result == 'success' &&
+      (needs.package_macos.result == 'success' || needs.package_macos_fallback.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download macOS Release Artifacts (Primary)
+        if: needs.package_macos.result == 'success'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: "T3M-${{ needs.prepare_macos_bundle.outputs.release_version }}-macOS-arm64-primary"
+          path: release-publish
+
+      - name: Download macOS Release Artifacts (Fallback)
+        if: needs.package_macos.result != 'success' && needs.package_macos_fallback.result == 'success'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: "T3M-${{ needs.prepare_macos_bundle.outputs.release_version }}-macOS-arm64-fallback"
+          path: release-publish
+
+      - name: Download clean 3-platform Release Notes
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: "release-notes-macos-${{ needs.prepare_macos_bundle.outputs.release_version }}"
+          path: release-notes-in
+
+      - name: Merge SHA256SUMS.txt & Attach macOS Assets to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.prepare_macos_bundle.outputs.release_version }}
+          CHECKOUT_SHA: ${{ needs.prepare_macos_bundle.outputs.checkout_sha }}
+          OFFICIAL_TAG: ${{ needs.prepare_macos_bundle.outputs.official_tag }}
+          ALLOW_CREATE_RELEASE: ${{ needs.prepare_macos_bundle.outputs.allow_create_release }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${CHECKOUT_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ERROR: Invalid CHECKOUT_SHA (${CHECKOUT_SHA})." >&2
+            exit 1
+          fi
+          tag="v${RELEASE_VERSION}"
+
+          RELEASE_EXISTS="false"
+          WAS_LATEST="false"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            RELEASE_EXISTS="true"
+            WAS_LATEST="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isLatest --jq '.isLatest')"
+          fi
+          REMOTE_TAG_SHA="$(git ls-remote --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${tag}^{}" "refs/tags/${tag}" | tail -n 1 | awk '{print $1}')"
+
+          if [[ -n "${REMOTE_TAG_SHA}" && "${REMOTE_TAG_SHA}" != "${CHECKOUT_SHA}" ]]; then
+            echo "ERROR: Tag ${tag} points to ${REMOTE_TAG_SHA}, differing from CHECKOUT_SHA ${CHECKOUT_SHA}; refusing to mix source commits!" >&2
+            exit 1
+          fi
+          if [[ "${RELEASE_EXISTS}" != "true" && "${ALLOW_CREATE_RELEASE}" != "true" ]]; then
+            echo "ERROR: Target release ${tag} does not exist and allow_create_release=false; refusing to create orphan release." >&2
+            exit 1
+          fi
+
+          EXISTING_SUMS="$(mktemp)"
+          if [[ "${RELEASE_EXISTS}" == "true" ]]; then
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "SHA256SUMS.txt" --output "$EXISTING_SUMS" --clobber 2>/dev/null || true
+          fi
+
+          (
+            cd release-publish
+            rm -f SHA256SUMS.txt SHA256SUMS
+            NEW_SUMS="$(mktemp)"
+            sha256sum * > "$NEW_SUMS"
+            if [[ -s "$EXISTING_SUMS" ]]; then
+              awk '
+                NR==FNR { seen[$2]=$0; next }
+                !($2 in seen) { seen[$2]=$0 }
+                END { for (k in seen) print seen[k] }
+              ' "$NEW_SUMS" "$EXISTING_SUMS" | sort -k2 > SHA256SUMS.txt
+            else
+              sort -k2 "$NEW_SUMS" > SHA256SUMS.txt
+            fi
+            cp SHA256SUMS.txt SHA256SUMS
+            rm -f "$NEW_SUMS" "$EXISTING_SUMS"
+            echo "=== Unified SHA256SUMS.txt ==="
+            cat SHA256SUMS.txt
+          )
+
+          title="T3M v${RELEASE_VERSION} for Windows, macOS & Linux [纯净官方 ${OFFICIAL_TAG} 增强版]"
+          notes_file="release-notes-in/RELEASE_NOTES_BODY.md"
+
+          if [[ "${RELEASE_EXISTS}" != "true" ]]; then
+            gh release create "$tag" release-publish/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "${CHECKOUT_SHA}" \
+              --title "$title" \
+              --notes-file "$notes_file" \
+              --latest
+          else
+            gh release upload "$tag" release-publish/* --repo "$GITHUB_REPOSITORY" --clobber
+            CURRENT_BODY_FILE="$(mktemp)"
+            CLEAN_BODY_FILE="$(mktemp)"
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""' > "$CURRENT_BODY_FILE"
+            node -e '
+              const fs = require("node:fs");
+              const [src, dst] = process.argv.slice(1);
+              const raw = fs.readFileSync(src, "utf8");
+              const cleaned = raw
+                .replace(/\n*> \*\*macOS 异步打包说明\*\*[^\n]*\n*/g, "\n")
+                .trimEnd() + "\n";
+              fs.writeFileSync(dst, cleaned, "utf8");
+            ' "$CURRENT_BODY_FILE" "$CLEAN_BODY_FILE"
+            EDIT_ARGS=(--repo "$GITHUB_REPOSITORY" --notes-file "$CLEAN_BODY_FILE")
+            if [[ "${WAS_LATEST}" == "true" ]]; then
+              EDIT_ARGS+=(--latest)
+            else
+              EDIT_ARGS+=(--latest=false)
+            fi
+            gh release edit "$tag" "${EDIT_ARGS[@]}"
+            rm -f "$CURRENT_BODY_FILE" "$CLEAN_BODY_FILE"
+          fi
+
+          # Auto-close any open macOS backfill recovery issue for this version
+          ISSUE_TITLE="⚠️ T3M v${RELEASE_VERSION} macOS 安装包待补传（Windows 与 Linux 已发布）"
+          OPEN_ISSUE="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$ISSUE_TITLE in:title" --json number --jq '.[0].number // empty' 2>/dev/null || true)"
+          if [[ -n "${OPEN_ISSUE}" ]]; then
+            gh issue close "${OPEN_ISSUE}" --repo "$GITHUB_REPOSITORY" --comment "macOS arm64 安装包及校验和已自动补传至 \`${tag}\`，本提醒自动关闭。" || true
+          fi
+
+  handle_macos_exhausted:
+    name: Single-Shot Backfill or Recovery Issue if Both macOS Pools Failed
+    needs: [prepare_macos_bundle, package_macos, package_macos_fallback]
+    if: >-
+      always() &&
+      needs.prepare_macos_bundle.result == 'success' &&
+      needs.package_macos.result != 'success' &&
+      needs.package_macos_fallback.result != 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch single-shot retry or open recovery issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.prepare_macos_bundle.outputs.release_version }}
+          CHECKOUT_SHA: ${{ needs.prepare_macos_bundle.outputs.checkout_sha }}
+          OFFICIAL_TAG: ${{ needs.prepare_macos_bundle.outputs.official_tag }}
+          OFFICIAL_SHA: ${{ needs.prepare_macos_bundle.outputs.official_sha }}
+          MACOS_RUNNER: ${{ needs.prepare_macos_bundle.outputs.macos_runner }}
+          ALLOW_CREATE_RELEASE: ${{ needs.prepare_macos_bundle.outputs.allow_create_release }}
+          IS_AUTO_BACKFILL: ${{ needs.prepare_macos_bundle.outputs.is_auto_backfill }}
+        run: |
+          set -euo pipefail
+          DISPATCHED="false"
+          if [[ "${IS_AUTO_BACKFILL}" != "true" ]]; then
+            if gh workflow run release-t3m-macos.yml \
+              --repo "$GITHUB_REPOSITORY" \
+              --ref main \
+              -f release_version="${RELEASE_VERSION}" \
+              -f checkout_sha="${CHECKOUT_SHA}" \
+              -f official_tag="${OFFICIAL_TAG}" \
+              -f official_sha="${OFFICIAL_SHA}" \
+              -f macos_runner="${MACOS_RUNNER}" \
+              -f allow_create_release="${ALLOW_CREATE_RELEASE}" \
+              -f is_auto_backfill=true; then
+              DISPATCHED="true"
+              echo "Queued single-shot retry of release-t3m-macos.yml for v${RELEASE_VERSION}."
+            else
+              echo "WARN: Single-shot retry dispatch failed; opening recovery issue." >&2
+            fi
+          fi
+
+          if [[ "${DISPATCHED}" != "true" ]]; then
+            ISSUE_TITLE="⚠️ T3M v${RELEASE_VERSION} macOS 安装包待补传（Windows 与 Linux 已发布）"
+            EXISTING_ISSUE="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$ISSUE_TITLE in:title" --json number --jq '.[0].number // empty' 2>/dev/null || true)"
+            if [[ -z "${EXISTING_ISSUE}" ]]; then
+              BODY="$(printf 'T3M **v%s** 的 Windows x64 与 Linux x64 已正常发布，但独立 macOS 工作流在 `macos-15` 与 `macos-26` 双镜像池均未能完成构建。\n\n待 GitHub macOS 队列恢复后，运行以下一键命令即可将 macOS 安装包补传进 `v%s`（不会递增版本号）：\n\n```bash\ngh workflow run release-t3m-macos.yml --repo %s --ref main -f release_version=%s -f checkout_sha=%s -f macos_runner=macos-15\n```\n' "$RELEASE_VERSION" "$RELEASE_VERSION" "$GITHUB_REPOSITORY" "$RELEASE_VERSION" "$CHECKOUT_SHA")"
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body "$BODY" || echo "WARN: Failed to create recovery issue." >&2
+            fi
+          fi
