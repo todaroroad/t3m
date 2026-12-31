@@ -28,10 +28,9 @@ import {
 } from "lucide-react";
 import {
   isAssistantResponseCollapsed,
-  setAssistantResponseCollapsed,
   useThreadResponseCollapseState,
 } from "../../t3m/sidebar/t3mSidebarUiState";
-import { computeCollapseCenterScrollTop } from "../../t3m/chat/responseCollapse.logic";
+import { toggleCollapseGroupWithCenterScroll } from "../../t3m/chat/responseCollapseScroll";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
@@ -75,28 +74,6 @@ function summarizeCollapsedAssistantText(text: string): {
   };
 }
 
-let cancelPendingCollapseScroll: (() => void) | null = null;
-
-function findScrollableAncestor(start: HTMLElement | null): HTMLElement | null {
-  let node = start?.parentElement ?? null;
-  while (node) {
-    const style = window.getComputedStyle(node);
-    const overflowY = style.overflowY;
-    if (
-      (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") &&
-      node.scrollHeight > node.clientHeight + 1
-    ) {
-      return node;
-    }
-    node = node.parentElement;
-  }
-  return (
-    start?.closest<HTMLElement>(
-      "[data-timeline-viewport], [data-assistant-citation-viewport], .overflow-y-auto",
-    ) ?? null
-  );
-}
-
 function resolveCollapseThreadKey(ctx: {
   readonly threadRef: { readonly environmentId: string; readonly threadId: string } | null;
   readonly activeThreadEnvironmentId: string;
@@ -104,95 +81,6 @@ function resolveCollapseThreadKey(ctx: {
   return ctx.threadRef
     ? `${ctx.threadRef.environmentId}:${ctx.threadRef.threadId}`
     : `${ctx.activeThreadEnvironmentId}:readonly`;
-}
-
-function toggleCollapseGroupWithCenterScroll(
-  threadKey: string,
-  collapseGroupId: string,
-  nextCollapsed: boolean,
-  triggerEl: HTMLElement | null,
-  listRef?: React.RefObject<{
-    getScrollableNode: () => HTMLElement | null;
-    cancelScroll: () => void;
-  } | null>,
-): void {
-  cancelPendingCollapseScroll?.();
-  cancelPendingCollapseScroll = null;
-
-  setAssistantResponseCollapsed(threadKey, collapseGroupId, nextCollapsed);
-
-  if (typeof window === "undefined" || typeof document === "undefined") return;
-
-  let cancelled = false;
-  let frame1: number | null = null;
-  let frame2: number | null = null;
-  cancelPendingCollapseScroll = () => {
-    cancelled = true;
-    if (frame1 !== null) cancelAnimationFrame(frame1);
-    if (frame2 !== null) cancelAnimationFrame(frame2);
-  };
-
-  const applyScroll = () => {
-    if (cancelled) return;
-    cancelPendingCollapseScroll = null;
-    const list = listRef?.current ?? null;
-    const scroller = list?.getScrollableNode() ?? findScrollableAncestor(triggerEl);
-    if (!scroller || scroller.scrollHeight <= scroller.clientHeight + 1) return;
-
-    const escaped = CSS.escape(collapseGroupId);
-    const scopeRoot: ParentNode = scroller;
-    let groupNodes = Array.from(
-      scopeRoot.querySelectorAll<HTMLElement>(`[data-collapse-group-id="${escaped}"]`),
-    );
-    if (groupNodes.length === 0) {
-      groupNodes = Array.from(
-        scopeRoot.querySelectorAll<HTMLElement>(`[data-message-id="${escaped}"]`),
-      );
-    }
-    if (groupNodes.length === 0 && triggerEl && scroller.contains(triggerEl)) {
-      groupNodes = [triggerEl];
-    }
-    const rects = groupNodes
-      .map((node) => node.getBoundingClientRect())
-      .filter((rect) => rect.height > 0);
-    if (rects.length === 0) return;
-
-    const groupTop = Math.min(...rects.map((rect) => rect.top));
-    const groupBottom = Math.max(...rects.map((rect) => rect.bottom));
-    const scrollerRect = scroller.getBoundingClientRect();
-    const targetTop = computeCollapseCenterScrollTop({
-      nextCollapsed,
-      groupTop,
-      groupBottom,
-      scrollerTop: scrollerRect.top,
-      scrollerHeight: scrollerRect.height,
-      scrollTop: scroller.scrollTop,
-      scrollHeight: scroller.scrollHeight,
-      clientHeight: scroller.clientHeight,
-    });
-
-    list?.cancelScroll();
-    const reducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (typeof scroller.scrollTo === "function") {
-      scroller.scrollTo({
-        top: targetTop,
-        behavior: reducedMotion ? "auto" : "smooth",
-      });
-    } else {
-      scroller.scrollTop = targetTop;
-    }
-  };
-
-  frame1 = requestAnimationFrame(() => {
-    frame1 = null;
-    if (cancelled) return;
-    frame2 = requestAnimationFrame(() => {
-      frame2 = null;
-      applyScroll();
-    });
-  });
 }
 
 function summarizeProposedPlanTitle(markdown: string): {

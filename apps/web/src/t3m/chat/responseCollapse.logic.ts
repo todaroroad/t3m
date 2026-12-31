@@ -142,9 +142,127 @@ export interface CollapseCenterScrollInput {
   readonly clientHeight: number;
 }
 
+export interface CollapseGroupRowLike {
+  readonly kind?: string | undefined;
+  readonly id?: string | undefined;
+  readonly collapseGroupId?: string | undefined;
+  readonly message?:
+    | {
+        readonly id?: string | undefined;
+        readonly role?: string | undefined;
+      }
+    | undefined;
+}
+
+export interface CollapseGroupRowIndices {
+  readonly firstIndex: number;
+  readonly lastIndex: number;
+  readonly questionRowIndex: number | null;
+  readonly questionRowId: string | null;
+  readonly questionMessageId: string | null;
+}
+
 /**
- * Collapse centers the group's midpoint; expand anchors its top start edge at 50%.
- * Clamps to [0, scrollHeight - clientHeight] so the final turn rests naturally at bottom.
+ * Locate the first and last row indices belonging to a collapse group in LegendList's
+ * data array, plus the nearest preceding user question row so both collapse and expand
+ * can center on the user's question as a stable visual divider.
+ */
+export function findCollapseGroupRowIndices(
+  rows: ReadonlyArray<CollapseGroupRowLike>,
+  collapseGroupId: string,
+): CollapseGroupRowIndices | null {
+  if (!collapseGroupId) return null;
+  let firstIndex = -1;
+  let lastIndex = -1;
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    if (!row) continue;
+    const rowGroupId =
+      row.collapseGroupId ??
+      (row.kind === "message" || row.kind === "assistant-meta" ? row.message?.id : row.id);
+    if (rowGroupId !== collapseGroupId) continue;
+    if (firstIndex === -1) firstIndex = index;
+    lastIndex = index;
+  }
+  if (firstIndex === -1) return null;
+
+  let questionRowIndex: number | null = null;
+  let questionRowId: string | null = null;
+  let questionMessageId: string | null = null;
+  for (let index = firstIndex - 1; index >= 0; index -= 1) {
+    const row = rows[index];
+    if (row?.kind === "message" && row.message?.role === "user") {
+      questionRowIndex = index;
+      questionRowId = row.id ?? null;
+      questionMessageId = row.message.id ?? null;
+      break;
+    }
+  }
+
+  return {
+    firstIndex,
+    lastIndex,
+    questionRowIndex,
+    questionRowId,
+    questionMessageId,
+  };
+}
+
+export interface QuestionAnchorScrollInput {
+  readonly questionTop: number;
+  readonly questionBottom: number;
+  /** Bottom viewport Y of the collapsed reply stack (passed on collapse to avoid clipping the Expand button). */
+  readonly collapsedGroupBottom?: number | undefined;
+  readonly scrollerTop: number;
+  readonly scrollerHeight: number;
+  readonly scrollTop: number;
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+}
+
+const TALL_QUESTION_VIEWPORT_RATIO = 0.45;
+const COLLAPSED_VISIBILITY_MARGIN_PX = 16;
+
+/**
+ * Centers the user's question bubble vertically on both collapse and expand.
+ * Tall questions (>45% viewport) anchor their bottom edge at 50%; on collapse, if a multi-row
+ * collapsed stack would clip below the viewport, nudges minimally upward while keeping the
+ * question visible.
+ */
+export function computeQuestionAnchorCenterScrollTop(input: QuestionAnchorScrollInput): number {
+  const questionHeight = Math.max(0, input.questionBottom - input.questionTop);
+  const anchorY =
+    questionHeight > input.scrollerHeight * TALL_QUESTION_VIEWPORT_RATIO
+      ? input.questionBottom
+      : (input.questionTop + input.questionBottom) / 2;
+  let rawTargetTop = input.scrollTop + (anchorY - input.scrollerTop) - input.scrollerHeight / 2;
+
+  if (
+    input.collapsedGroupBottom !== undefined &&
+    input.collapsedGroupBottom > input.questionBottom
+  ) {
+    const shift = rawTargetTop - input.scrollTop;
+    const projectedGroupBottom = input.collapsedGroupBottom - shift;
+    const viewportBottomLimit =
+      input.scrollerTop + input.scrollerHeight - COLLAPSED_VISIBILITY_MARGIN_PX;
+    if (projectedGroupBottom > viewportBottomLimit) {
+      const neededExtraScroll = projectedGroupBottom - viewportBottomLimit;
+      const projectedQuestionTop = input.questionTop - shift;
+      const maxExtraBeforeClippingQuestion = Math.max(
+        0,
+        projectedQuestionTop - (input.scrollerTop + COLLAPSED_VISIBILITY_MARGIN_PX),
+      );
+      rawTargetTop += Math.min(neededExtraScroll, maxExtraBeforeClippingQuestion);
+    }
+  }
+
+  const maxScrollTop = Math.max(0, input.scrollHeight - input.clientHeight);
+  return Math.max(0, Math.min(rawTargetTop, maxScrollTop));
+}
+
+/**
+ * Fallback when no preceding user question exists: collapse centers the group's midpoint;
+ * expand anchors its top start edge at 50%. Clamps naturally to [0, scrollHeight - clientHeight].
  */
 export function computeCollapseCenterScrollTop(input: CollapseCenterScrollInput): number {
   const anchorY = input.nextCollapsed ? (input.groupTop + input.groupBottom) / 2 : input.groupTop;

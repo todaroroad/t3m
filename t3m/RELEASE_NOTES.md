@@ -2,6 +2,12 @@
 
 > **发版规范**：每次向 `main` 推送改动触发发版前，请在下方 `## 待发布`（或对应 `## vX.Y.Z`）小节写明本次中文更新要点；GitHub Actions 发版时会自动提取该说明写入 GitHub Release 页面（若为夜间自动同步官方上游，则自动汇总合并版本与提交记录）。
 
+## v1.18.6
+
+- **收起/展开回答改为以「用户提问气泡」为视觉分界点居中，并根治虚拟化长对话滚动跳偏**：
+  - 将滚动定位逻辑从 `TimelineAssistantRows.tsx` 抽出为独立的 `responseCollapseScroll.ts`（搭配 `responseCollapse.logic.ts` 中的 `findCollapseGroupRowIndices` 与 `computeQuestionAnchorCenterScrollTop`），彻底替换原有的原生一次性 `scroller.scrollTo`，改由 `<LegendList>` 自身的 `cancelScroll` + `scrollToIndex` + 多帧 `scrollToOffset` 居中收敛与 280ms `observeResize` 防漂移守卫驱动，修复长对话收起超长回复时因上方历史回复重测高度与 `maintainVisibleContentPosition` 叠加导致的视口大幅跳偏。
+  - **统一以当前轮次的用户提问气泡居中作为分界点**：无论是点「收起回答」还是点「展开回答」，均将触发本轮回答的用户提问气泡稳稳居中（提问本身超过视口 45% 时自动改为锚定提问底端居中），收起后紧贴提问下方即可一眼看到折叠条与「展开回答」，展开后提问保持原位不动、回答正文从第一行顺下展开；多段后台唤醒回复组在紧凑视口收起时自动做最小上移防裁切，确保提问与底端「展开回答」同屏可见；无前置用户提问的开场/定时任务首条回复优雅回退为居中回答本身；任意滚轮、触控、指针按下或翻页按键立即中止自动定位，绝不与用户抢滚动。
+
 ## v1.18.5
 
 - **修复刚完成对话点「搞定」串跳到「工作中 / 置顶 / 待编辑」的问题，并统一全链路收尾与跳转逻辑**：

@@ -7,6 +7,8 @@ import { deriveMessagesTimelineRows } from "../../components/chat/MessagesTimeli
 import type { TimelineEntry } from "../../session-logic";
 import {
   computeCollapseCenterScrollTop,
+  computeQuestionAnchorCenterScrollTop,
+  findCollapseGroupRowIndices,
   resolveHeaderAssistantMessages,
   selectAssistantCollapseTargets,
 } from "./responseCollapse.logic";
@@ -287,5 +289,128 @@ describe("responseCollapse.logic", () => {
       expect(soloRow.collapseGroupId).toBe("html-solo");
       expect(soloRow.collapseStandalone).toBe(true);
     }
+  });
+
+  it("finds collapse group bounds and nearest preceding user question row (with null fallback when none precedes)", () => {
+    const rows = [
+      { kind: "message", id: "entry-open", message: { id: "asst-open", role: "assistant" } },
+      { kind: "message", id: "entry-u1", message: { id: "u1", role: "user" } },
+      { kind: "html-render", id: "html-1", collapseGroupId: "asst-final" },
+      {
+        kind: "message",
+        id: "entry-mid",
+        message: { id: "asst-mid", role: "assistant" },
+        collapseGroupId: "asst-final",
+      },
+      {
+        kind: "message",
+        id: "entry-final",
+        message: { id: "asst-final", role: "assistant" },
+        collapseGroupId: "asst-final",
+      },
+      {
+        kind: "assistant-meta",
+        id: "meta-final",
+        message: { id: "asst-final", role: "assistant" },
+      },
+      { kind: "message", id: "entry-u2", message: { id: "u2", role: "user" } },
+      { kind: "message", id: "entry-single", message: { id: "asst-single", role: "assistant" } },
+      { kind: "proposed-plan", id: "plan-solo" },
+    ];
+
+    expect(findCollapseGroupRowIndices(rows, "asst-open")).toEqual({
+      firstIndex: 0,
+      lastIndex: 0,
+      questionRowIndex: null,
+      questionRowId: null,
+      questionMessageId: null,
+    });
+    expect(findCollapseGroupRowIndices(rows, "asst-final")).toEqual({
+      firstIndex: 2,
+      lastIndex: 5,
+      questionRowIndex: 1,
+      questionRowId: "entry-u1",
+      questionMessageId: "u1",
+    });
+    expect(findCollapseGroupRowIndices(rows, "asst-single")).toEqual({
+      firstIndex: 7,
+      lastIndex: 7,
+      questionRowIndex: 6,
+      questionRowId: "entry-u2",
+      questionMessageId: "u2",
+    });
+    expect(findCollapseGroupRowIndices(rows, "plan-solo")).toEqual({
+      firstIndex: 8,
+      lastIndex: 8,
+      questionRowIndex: 6,
+      questionRowId: "entry-u2",
+      questionMessageId: "u2",
+    });
+    expect(findCollapseGroupRowIndices(rows, "missing")).toBeNull();
+    expect(findCollapseGroupRowIndices(rows, "")).toBeNull();
+  });
+
+  it("centers normal user question midpoint at 50% and anchors tall question bottom at 50%", () => {
+    expect(
+      computeQuestionAnchorCenterScrollTop({
+        questionTop: 1000 - 1500,
+        questionBottom: 1080 - 1500,
+        scrollerTop: 0,
+        scrollerHeight: 600,
+        scrollTop: 1500,
+        scrollHeight: 3000,
+        clientHeight: 600,
+      }),
+    ).toBe(740);
+
+    expect(
+      computeQuestionAnchorCenterScrollTop({
+        questionTop: 1000 - 1500,
+        questionBottom: 1400 - 1500,
+        scrollerTop: 0,
+        scrollerHeight: 600,
+        scrollTop: 1500,
+        scrollHeight: 3000,
+        clientHeight: 600,
+      }),
+    ).toBe(1100);
+
+    // Clamps cleanly at top (0) and bottom (maxScrollTop)
+    expect(
+      computeQuestionAnchorCenterScrollTop({
+        questionTop: 40,
+        questionBottom: 100,
+        scrollerTop: 0,
+        scrollerHeight: 600,
+        scrollTop: 0,
+        scrollHeight: 2000,
+        clientHeight: 600,
+      }),
+    ).toBe(0);
+    expect(
+      computeQuestionAnchorCenterScrollTop({
+        questionTop: 500,
+        questionBottom: 560,
+        scrollerTop: 0,
+        scrollerHeight: 600,
+        scrollTop: 1400,
+        scrollHeight: 2000,
+        clientHeight: 600,
+      }),
+    ).toBe(1400);
+
+    // Multi-row collapsed stack clipping 20px below bottom nudges scroll up just enough to keep Expand button visible
+    expect(
+      computeQuestionAnchorCenterScrollTop({
+        questionTop: 1000 - 1500,
+        questionBottom: 1060 - 1500,
+        collapsedGroupBottom: 1340 - 1500,
+        scrollerTop: 0,
+        scrollerHeight: 560,
+        scrollTop: 1500,
+        scrollHeight: 3000,
+        clientHeight: 560,
+      }),
+    ).toBe(796);
   });
 });
