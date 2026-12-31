@@ -7,13 +7,14 @@ import type {
   EnvironmentThreadShell,
   ThreadStructureVisibleTurnItem,
 } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
+import { deriveMessagesTimelineRows } from "../../components/chat/MessagesTimeline.logic";
 import {
   AssistantTimelineRow,
   HtmlRenderTimelineRow,
@@ -567,5 +568,212 @@ describe("Unified turn collapse (cards + text), same-spot toggle, center scroll,
     expect(turn1.querySelector('[data-assistant-collapse-meta="true"]')?.textContent).toContain(
       "收起回答",
     );
+  });
+
+  it("renders only one bottom Collapse/Expand button across multi-run background-wakeup replies between two user messages", async () => {
+    const envId = EnvironmentId.make("local");
+    const threadId = ThreadId.make("thread-multi-run-collapse");
+    const collapseThreadKey = `${envId}:${threadId}`;
+    expandAllAssistantResponses(collapseThreadKey);
+
+    const run60 = RunId.make("run-60");
+    const run61 = RunId.make("run-61");
+    const run62 = RunId.make("run-62");
+
+    const entries: Parameters<typeof deriveMessagesTimelineRows>[0]["timelineEntries"] = [
+      {
+        id: "user-1",
+        kind: "message",
+        createdAt: "2026-12-31T02:29:00.000Z",
+        message: {
+          id: MessageId.make("u-1"),
+          role: "user",
+          text: "去掉这个条",
+          createdAt: "2026-12-31T02:29:00.000Z",
+          updatedAt: "2026-12-31T02:29:00.000Z",
+          streaming: false,
+          runId: run60,
+        },
+      },
+      {
+        id: "asst-1030",
+        kind: "message",
+        createdAt: "2026-12-31T02:30:00.000Z",
+        message: {
+          id: MessageId.make("m-1030"),
+          role: "assistant",
+          text: "类型检查、170/170 单测以及真实 Chromium 浏览器测试均已通过，正在等待全量构建完成。",
+          createdAt: "2026-12-31T02:30:00.000Z",
+          updatedAt: "2026-12-31T02:30:00.000Z",
+          streaming: false,
+          runId: run60,
+        },
+      },
+      {
+        id: "asst-1031",
+        kind: "message",
+        createdAt: "2026-12-31T02:31:00.000Z",
+        message: {
+          id: MessageId.make("m-1031"),
+          role: "assistant",
+          text: "已完成全量构建（6/6）与 3 项守门验收，并已派发 L1 独立只读终审。",
+          createdAt: "2026-12-31T02:31:00.000Z",
+          updatedAt: "2026-12-31T02:31:00.000Z",
+          streaming: false,
+          runId: run61,
+        },
+      },
+      {
+        id: "asst-1032",
+        kind: "message",
+        createdAt: "2026-12-31T02:32:00.000Z",
+        message: {
+          id: MessageId.make("m-1032"),
+          role: "assistant",
+          text: "T3M v1.18.4 全部四项改进已完成实施、全量真机浏览器验证与独立审查，并已提交推送至 main。",
+          createdAt: "2026-12-31T02:32:00.000Z",
+          updatedAt: "2026-12-31T02:32:00.000Z",
+          streaming: false,
+          runId: run62,
+        },
+      },
+    ];
+
+    const derivedRows = deriveMessagesTimelineRows({
+      timelineEntries: entries,
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    const assistantRows = derivedRows.filter(
+      (row): row is Extract<TimelineRow, { kind: "message" }> =>
+        row.kind === "message" && row.message.role === "assistant",
+    );
+    expect(assistantRows).toHaveLength(3);
+    expect(assistantRows.map((row) => row.collapseGroupId)).toEqual(["m-1032", "m-1032", "m-1032"]);
+
+    const sharedState: TimelineRowSharedState = {
+      pendingApprovals: new Map(),
+      respondingRequestIds: [],
+      canOperateThread: true,
+      onRespondToApproval: undefined,
+      onCiteAssistantText: undefined,
+      onAskAssistantTextInSideChat: undefined,
+      citationRequest: null,
+      onReplyToResponse: undefined,
+      listRef: { current: null },
+      timestampFormat: "24-hour",
+      routeThreadKey: collapseThreadKey,
+      threadRef: { environmentId: envId, threadId },
+      readAloudEnabled: false,
+      markdownCwd: undefined,
+      resolvedTheme: "dark",
+      workspaceRoot: undefined,
+      skills: [],
+      runs: [],
+      activeThreadEnvironmentId: envId,
+      onRevertToTurnCount: vi.fn(),
+      onUseArtifactTemplate: vi.fn(),
+      onSendAppMessage: undefined,
+      onAppFullscreenChange: vi.fn(),
+      onRunShellCommand: undefined,
+      findActive: false,
+      onImageExpand: vi.fn(),
+      onOpenToolDiff: undefined,
+      renderHtmlRender: () => null,
+      turnItemSource: undefined,
+      onOpenThread: vi.fn(),
+      workflowOpening: null,
+      onForkFromRun: undefined,
+      onToggleTurnFold: vi.fn(),
+      onToggleAttemptFold: vi.fn(),
+      onFileOpen: vi.fn(),
+      onFileDownload: vi.fn(),
+      openPullRequest: vi.fn(),
+      onToggleWorkGroup: vi.fn(),
+      onToggleWorkEntry: vi.fn(),
+      onCancelWorktreeSetup: null,
+      retryableWorkspacePreparationRunIds: new Set(),
+      onRetryWorkspacePreparation: null,
+      onWorktreeSetupWorkLocally: null,
+      onOpenWorktreeSetupTerminal: null,
+      workGroupViewState: { scrollPositions: new Map(), expandedEntries: new Set() },
+    };
+    const activityState: TimelineRowActivityState = {
+      isWorking: false,
+      isCompacting: false,
+      isRevertingCheckpoint: false,
+      awaitingUser: false,
+      isPreparingWorktree: false,
+      providerStartingLabel: null,
+      providerStarting: null,
+      latestRunId: null,
+      backgroundWorktreeSetup: null,
+      liveAnswerPreview: null,
+    };
+
+    await using screen = await render(
+      <TooltipProvider>
+        <TimelineRowCtx.Provider value={sharedState}>
+          <TimelineRowActivityCtx.Provider value={activityState}>
+            <div style={{ width: 680 }}>
+              {assistantRows.map((row) => (
+                <div key={row.id} data-testid={`msg-${row.message.id}`}>
+                  <AssistantTimelineRow row={row} />
+                </div>
+              ))}
+            </div>
+          </TimelineRowActivityCtx.Provider>
+        </TimelineRowCtx.Provider>
+      </TooltipProvider>,
+      { router: false },
+    );
+
+    // Only the final assistant message (m-1032) renders the collapse toggle button.
+    const allButtons = screen.container.querySelectorAll<HTMLButtonElement>(
+      '[data-assistant-collapse-meta="true"]',
+    );
+    expect(allButtons).toHaveLength(1);
+    expect(
+      screen.container
+        .querySelector('[data-testid="msg-m-1030"]')!
+        .querySelector('[data-assistant-collapse-meta="true"]'),
+    ).toBeNull();
+    expect(
+      screen.container
+        .querySelector('[data-testid="msg-m-1031"]')!
+        .querySelector('[data-assistant-collapse-meta="true"]'),
+    ).toBeNull();
+    const bottomBtn = screen.container
+      .querySelector('[data-testid="msg-m-1032"]')!
+      .querySelector<HTMLButtonElement>('[data-assistant-collapse-meta="true"]')!;
+    expect(bottomBtn.textContent).toContain("收起回答");
+
+    // Clicking that single button collapses ALL 3 messages together and flips to 展开回答.
+    await userEvent.click(bottomBtn);
+    await vi.waitFor(() => {
+      expect(
+        screen.container.querySelectorAll('[data-assistant-collapsed-preview="true"]'),
+      ).toHaveLength(3);
+      expect(
+        screen.container.querySelectorAll('[data-assistant-collapse-meta="true"]'),
+      ).toHaveLength(1);
+      expect(
+        screen.container.querySelector('[data-assistant-collapse-meta="true"]')?.textContent,
+      ).toContain("展开回答");
+    });
+
+    // Clicking 展开回答 expands all 3 messages back.
+    await userEvent.click(
+      screen.container.querySelector<HTMLButtonElement>('[data-assistant-collapse-meta="true"]')!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        screen.container.querySelectorAll('[data-assistant-collapsed-preview="true"]'),
+      ).toHaveLength(0);
+      expect(
+        screen.container.querySelector('[data-assistant-collapse-meta="true"]')?.textContent,
+      ).toContain("收起回答");
+    });
   });
 });

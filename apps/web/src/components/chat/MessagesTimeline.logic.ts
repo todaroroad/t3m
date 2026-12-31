@@ -842,6 +842,9 @@ export function resolveAssistantMessageCopyState({
 function deriveTerminalAssistantByResponseKey(timelineEntries: ReadonlyArray<TimelineEntry>) {
   const terminalAssistantIdByResponseKey = new Map<string, string>();
   const companionCardResponseKeys = new Set<string>();
+  const collapseOwnerIdByBlock = new Map<number, string>();
+  const collapseLastCardIdByBlock = new Map<number, string>();
+  const collapseBlockHasContent = new Set<number>();
   let nullTurnResponseIndex = 0;
 
   for (const timelineEntry of timelineEntries) {
@@ -863,6 +866,10 @@ function deriveTerminalAssistantByResponseKey(timelineEntries: ReadonlyArray<Tim
         ? `turn:${message.runId}`
         : `unkeyed:${nullTurnResponseIndex}`;
       terminalAssistantIdByResponseKey.set(responseKey, message.id);
+      collapseOwnerIdByBlock.set(nullTurnResponseIndex, message.id);
+      if (message.text.trim().length > 0) {
+        collapseBlockHasContent.add(nullTurnResponseIndex);
+      }
       continue;
     }
 
@@ -871,6 +878,8 @@ function deriveTerminalAssistantByResponseKey(timelineEntries: ReadonlyArray<Tim
         ? `turn:${timelineEntry.runId}`
         : `unkeyed:${nullTurnResponseIndex}`;
       companionCardResponseKeys.add(responseKey);
+      collapseLastCardIdByBlock.set(nullTurnResponseIndex, timelineEntry.id);
+      collapseBlockHasContent.add(nullTurnResponseIndex);
       continue;
     }
 
@@ -879,6 +888,8 @@ function deriveTerminalAssistantByResponseKey(timelineEntries: ReadonlyArray<Tim
         ? `turn:${timelineEntry.proposedPlan.runId}`
         : `unkeyed:${nullTurnResponseIndex}`;
       companionCardResponseKeys.add(responseKey);
+      collapseLastCardIdByBlock.set(nullTurnResponseIndex, timelineEntry.id);
+      collapseBlockHasContent.add(nullTurnResponseIndex);
     }
   }
 
@@ -886,6 +897,9 @@ function deriveTerminalAssistantByResponseKey(timelineEntries: ReadonlyArray<Tim
     terminalAssistantMessageIds: new Set(terminalAssistantIdByResponseKey.values()),
     terminalAssistantIdByResponseKey,
     companionCardResponseKeys,
+    collapseOwnerIdByBlock,
+    collapseLastCardIdByBlock,
+    collapseBlockHasContent,
   };
 }
 
@@ -2064,8 +2078,9 @@ export function deriveMessagesTimelineRows(
   const pendingSecrets: MessagesTimelineRow[] = [];
   const {
     terminalAssistantMessageIds,
-    terminalAssistantIdByResponseKey,
-    companionCardResponseKeys,
+    collapseOwnerIdByBlock,
+    collapseLastCardIdByBlock,
+    collapseBlockHasContent,
   } = deriveTerminalAssistantByResponseKey(timelineEntries);
   const failedRunIds = failedTimelineRunIds(timelineEntries, input.latestRun ?? null);
   const liveSubagentEntryIds = liveSubagentCardEntryIds(timelineEntries);
@@ -2777,36 +2792,34 @@ export function deriveMessagesTimelineRows(
     }
 
     if (timelineEntry.kind === "proposed-plan") {
-      const responseKey = timelineEntry.proposedPlan.runId
-        ? `turn:${timelineEntry.proposedPlan.runId}`
-        : `unkeyed:${nullTurnResponseIndex}`;
-      const terminalId = terminalAssistantIdByResponseKey.get(responseKey);
+      const blockOwnerId = collapseOwnerIdByBlock.get(nullTurnResponseIndex);
+      const collapseGroupId =
+        blockOwnerId ?? collapseLastCardIdByBlock.get(nullTurnResponseIndex) ?? timelineEntry.id;
       nextRows.push({
         kind: "proposed-plan",
         id: timelineEntry.id,
         historyEndOrdinal: timelineEntry.historyOrdinal,
         createdAt: timelineEntry.createdAt,
         proposedPlan: timelineEntry.proposedPlan,
-        collapseGroupId: terminalId ?? timelineEntry.id,
-        collapseStandalone: terminalId === undefined,
+        collapseGroupId,
+        collapseStandalone: blockOwnerId === undefined && collapseGroupId === timelineEntry.id,
         collapseStreaming: runIdIsActiveResponse(timelineEntry.proposedPlan.runId),
       });
       continue;
     }
 
     if (timelineEntry.kind === "html-render") {
-      const responseKey = timelineEntry.runId
-        ? `turn:${timelineEntry.runId}`
-        : `unkeyed:${nullTurnResponseIndex}`;
-      const terminalId = terminalAssistantIdByResponseKey.get(responseKey);
+      const blockOwnerId = collapseOwnerIdByBlock.get(nullTurnResponseIndex);
+      const collapseGroupId =
+        blockOwnerId ?? collapseLastCardIdByBlock.get(nullTurnResponseIndex) ?? timelineEntry.id;
       nextRows.push({
         kind: "html-render",
         id: timelineEntry.id,
         historyEndOrdinal: timelineEntry.historyOrdinal,
         createdAt: timelineEntry.createdAt,
         htmlRender: timelineEntry.htmlRender,
-        collapseGroupId: terminalId ?? timelineEntry.id,
-        collapseStandalone: terminalId === undefined,
+        collapseGroupId,
+        collapseStandalone: blockOwnerId === undefined && collapseGroupId === timelineEntry.id,
         collapseStreaming: runIdIsActiveResponse(timelineEntry.runId),
       });
       continue;
@@ -2835,10 +2848,9 @@ export function deriveMessagesTimelineRows(
     }
 
     if (timelineEntry.kind === "mcp-app") {
-      const responseKey = timelineEntry.runId
-        ? `turn:${timelineEntry.runId}`
-        : `unkeyed:${nullTurnResponseIndex}`;
-      const terminalId = terminalAssistantIdByResponseKey.get(responseKey);
+      const blockOwnerId = collapseOwnerIdByBlock.get(nullTurnResponseIndex);
+      const collapseGroupId =
+        blockOwnerId ?? collapseLastCardIdByBlock.get(nullTurnResponseIndex) ?? timelineEntry.id;
       nextRows.push({
         kind: "mcp-app",
         id: timelineEntry.id,
@@ -2848,8 +2860,8 @@ export function deriveMessagesTimelineRows(
         itemId: timelineEntry.itemId,
         revision: timelineEntry.revision,
         mcpApp: timelineEntry.mcpApp,
-        collapseGroupId: terminalId ?? timelineEntry.id,
-        collapseStandalone: terminalId === undefined,
+        collapseGroupId,
+        collapseStandalone: blockOwnerId === undefined && collapseGroupId === timelineEntry.id,
         collapseStreaming: runIdIsActiveResponse(timelineEntry.runId),
       });
       continue;
@@ -2927,25 +2939,15 @@ export function deriveMessagesTimelineRows(
       terminalAssistantMessageIds.has(timelineEntry.message.id) &&
       !assistantResponseStillInProgress;
 
-    const isAsyncAssistantDelivery =
-      timelineEntry.projectedItem?.item.type === "assistant_message" &&
-      timelineEntry.projectedItem.item.delivery === "async";
-    const assistantResponseKey =
-      timelineEntry.message.role === "assistant" && !isAsyncAssistantDelivery
-        ? timelineEntry.message.runId
-          ? `turn:${timelineEntry.message.runId}`
-          : `unkeyed:${nullTurnResponseIndex}`
-        : null;
+    const blockOwnerId = collapseOwnerIdByBlock.get(nullTurnResponseIndex);
     const collapseGroupId =
       timelineEntry.message.role === "assistant"
-        ? ((assistantResponseKey
-            ? terminalAssistantIdByResponseKey.get(assistantResponseKey)
-            : undefined) ?? timelineEntry.message.id)
+        ? (blockOwnerId ?? timelineEntry.message.id)
         : undefined;
     const hasCollapseCompanionCards =
-      showAssistantMeta && assistantResponseKey !== null
-        ? companionCardResponseKeys.has(assistantResponseKey)
-        : undefined;
+      showAssistantMeta &&
+      collapseGroupId === timelineEntry.message.id &&
+      collapseBlockHasContent.has(nullTurnResponseIndex);
 
     nextRows.push({
       kind: "message",

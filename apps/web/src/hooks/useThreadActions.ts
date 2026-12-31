@@ -77,6 +77,11 @@ import { showThreadUndoNotice } from "./showThreadUndoNotice";
 import { useAtomCommand } from "../state/use-atom-command";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
+import { planT3mThreadDeparture } from "../t3m/sidebar/t3mThreadDepartureRegistry";
+import {
+  acknowledgeHeldCompletedThread,
+  clearStickyWorkingThread,
+} from "../t3m/sidebar/t3mSidebarUiState";
 
 export class ThreadArchiveBlockedError extends Schema.TaggedError<ThreadArchiveBlockedError>()(
   "ThreadArchiveBlockedError",
@@ -508,6 +513,8 @@ export function useThreadActions() {
     const shouldNavigateToDraft =
       currentRouteThreadRef?.threadId === threadRef.threadId &&
       currentRouteThreadRef.environmentId === threadRef.environmentId;
+    const t3mDeparture = planT3mThreadDeparture(threadRef, { action: "archive" });
+    const shouldReturnOnUndo = shouldNavigateToDraft || t3mDeparture !== null;
     let navigatedDuringArchive = false;
     // The missing-thread redirect can replace this entry before the reply arrives; any other
     // history action while the archive is pending is the user's own choice, which must win.
@@ -523,19 +530,30 @@ export function useThreadActions() {
       action.finish();
       return archiveResult;
     }
+    const archivedKey = scopedThreadKey(threadRef);
+    clearStickyWorkingThread(archivedKey);
+    acknowledgeHeldCompletedThread(archivedKey);
     expireThreadUndos(threadRef, LIST_PLACEMENT_UNDO_KINDS);
     const wokeAt = threadWokeAt(thread, { now: new Date().toISOString() });
     if (wokeAt !== null) {
-      markThreadVisited(scopedThreadKey(threadRef), wokeAt);
+      markThreadVisited(archivedKey, wokeAt);
     }
     refreshArchivedThreadsForEnvironment(threadRef.environmentId);
     opts.onArchived?.();
     showThreadUndoNotice({
       action: "Archived",
       claim: action,
-      undo: () => unarchiveThread(threadRef, { navigate: shouldNavigateToDraft }),
+      undo: () => unarchiveThread(threadRef, { navigate: shouldReturnOnUndo }),
       failureTitle: msg("Failed to undo archive"),
     });
+
+    if (t3mDeparture !== null && !navigatedDuringArchive) {
+      const navigationResult = await settlePromise(() => t3mDeparture.navigate());
+      if (navigationResult._tag === "Failure") {
+        return navigationResult;
+      }
+      return archiveResult;
+    }
 
     if (shouldNavigateToDraft && !navigatedDuringArchive) {
       const navigationResult = await settlePromise(() =>
@@ -554,7 +572,10 @@ export function useThreadActions() {
 
   const deleteThread = async (
     target: ScopedThreadRef,
-    opts: { deletedThreadKeys?: ReadonlySet<string> } = {},
+    opts: {
+      deletedThreadKeys?: ReadonlySet<string>;
+      coDepartingKeys?: ReadonlySet<string>;
+    } = {},
   ) => {
     const permissionFailure = threadOperationFailure(target, m);
     if (permissionFailure) return permissionFailure;
@@ -595,6 +616,9 @@ export function useThreadActions() {
           clearComposerDraftForThread(ref);
           removeThreadDetailsExpanded(ref);
         }
+        const targetKey = scopedThreadKey(target);
+        clearStickyWorkingThread(targetKey);
+        acknowledgeHeldCompletedThread(targetKey);
         expireThreadUndos(target, [...LIST_PLACEMENT_UNDO_KINDS, "archive"]);
         refreshArchivedThreadsForEnvironment(target.environmentId);
         clearTerminalUiState(target);
@@ -774,18 +798,32 @@ export function useThreadActions() {
     }
 
     const deletedThreadIds = deletedIds ?? new Set<ThreadId>();
+    const coDepartingKeys = new Set<string>(opts.deletedThreadKeys);
+    if (opts.coDepartingKeys) {
+      for (const key of opts.coDepartingKeys) coDepartingKeys.add(key);
+    }
+    for (const id of removedIds) {
+      coDepartingKeys.add(scopedThreadKey(scopeThreadRef(threadRef.environmentId, id)));
+    }
+    const t3mDeparture = planT3mThreadDeparture(threadRef, {
+      action: "delete",
+      coDepartingKeys: coDepartingKeys.size > 0 ? coDepartingKeys : undefined,
+    });
     const currentRouteThreadRef = getCurrentRouteThreadRef();
     const shouldNavigateToFallback =
       currentRouteThreadRef?.threadId === threadRef.threadId &&
       currentRouteThreadRef.environmentId === threadRef.environmentId;
-    const fallbackThreadId = getFallbackThreadIdAfterDelete({
-      threads,
-      deletedThreadId: threadRef.threadId,
-      deletedThreadIds,
-      sortOrder: sidebarThreadSortOrder,
-      now: new Date().toISOString(),
-      delegatedUnderParent: readDelegatedUnderParent(),
-    });
+    const fallbackThreadId =
+      t3mDeparture !== null
+        ? null
+        : getFallbackThreadIdAfterDelete({
+            threads,
+            deletedThreadId: threadRef.threadId,
+            deletedThreadIds,
+            sortOrder: sidebarThreadSortOrder,
+            now: new Date().toISOString(),
+            delegatedUnderParent: readDelegatedUnderParent(),
+          });
     let navigatedDuringDelete = false;
     // The missing-thread redirect and the index draft replace this entry; any other history
     // action while the delete is pending is the user's own choice, which must win.
@@ -799,6 +837,9 @@ export function useThreadActions() {
     if (deleteResult._tag === "Failure") {
       return deleteResult;
     }
+    const deletedKey = scopedThreadKey(threadRef);
+    clearStickyWorkingThread(deletedKey);
+    acknowledgeHeldCompletedThread(deletedKey);
     expireThreadUndos(threadRef, [...LIST_PLACEMENT_UNDO_KINDS, "archive"]);
     refreshArchivedThreadsForEnvironment(threadRef.environmentId);
     releaseComposerDraftUploads(threadRef);
@@ -826,7 +867,9 @@ export function useThreadActions() {
     clearTerminalUiState(threadRef);
     clearDeletedThreadPanelState(threadRef);
 
-    if (shouldNavigateToFallback && !navigatedDuringDelete) {
+    if (t3mDeparture !== null && !navigatedDuringDelete) {
+      await navigateAfterThreadDeletion(() => t3mDeparture.navigate());
+    } else if (shouldNavigateToFallback && !navigatedDuringDelete) {
       const fallbackThread = fallbackThreadId
         ? readThreadShell(scopeThreadRef(threadRef.environmentId, fallbackThreadId))
         : null;

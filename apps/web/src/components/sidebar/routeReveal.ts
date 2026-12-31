@@ -6,6 +6,7 @@ import {
   filterVisibleThreadListThreads,
   type VisibleThreadListThread,
 } from "@t3tools/client-runtime/state/thread-list";
+import { readSidebarNoAutoLocate } from "~/t3m/sidebar/t3mSidebarUiState";
 
 // AppSidebarLayout owns this so drawer and Settings remounts preserve the chosen project scope.
 // Only route changes may widen that scope; scroll position is lost on remount.
@@ -19,6 +20,9 @@ export interface SidebarRouteReveal {
   // A direct click on a visible sidebar card (e.g. 最近使用 / 待编辑 / 置顶) must not scroll
   // to or expand a duplicate card in a lower collapsible section.
   suppressScrollForKey?: string | null;
+  // A departure advance (settle / snooze / archive / delete / send-next) keeps the sidebar
+  // viewport steady when the target row is already visible, and scrolls gently (`nearest`) otherwise.
+  preserveVisibleScrollForKey?: string | null;
 }
 
 function pendingSidebarRouteReveal(
@@ -39,6 +43,19 @@ export function completeSidebarRouteReveal(reveal: SidebarRouteReveal): void {
   reveal.pendingKey = null;
 }
 
+export function setSidebarPreserveVisibleScroll(
+  reveal: SidebarRouteReveal,
+  rowKey: string | null,
+): void {
+  reveal.preserveVisibleScrollForKey = rowKey;
+}
+
+function consumeSidebarPreserveVisibleScroll(reveal: SidebarRouteReveal, rowKey: string): boolean {
+  if (reveal.preserveVisibleScrollForKey !== rowKey) return false;
+  reveal.preserveVisibleScrollForKey = null;
+  return true;
+}
+
 // Each route change and each mount scroll to the open thread once. Render records
 // the route, so a thread left before its row mounted still counts as a change.
 // The row can mount after the route, once its shells arrive, so its ref scrolls.
@@ -56,8 +73,9 @@ export function useActiveRowReveal(
   // Returns a ref cleanup while it waits on a hidden row, so an unmount releases the wait.
   const revealRow = (row: HTMLElement | null, rowKey: string): (() => void) | undefined => {
     if (row === null) return undefined;
-    if (reveal.suppressScrollForKey === rowKey) {
+    if (reveal.suppressScrollForKey === rowKey || readSidebarNoAutoLocate()) {
       completeSidebarRouteReveal(reveal);
+      consumeSidebarPreserveVisibleScroll(reveal, rowKey);
       mountRevealOwed.current = false;
       return undefined;
     }
@@ -84,8 +102,9 @@ export function useActiveRowReveal(
       frameId = null;
       if (!row.isConnected) return;
       if (reveal.pendingKey !== rowKey && !mountRevealOwed.current) return;
-      if (row.matches(":hover")) {
+      if (readSidebarNoAutoLocate() || row.matches(":hover")) {
         completeSidebarRouteReveal(reveal);
+        consumeSidebarPreserveVisibleScroll(reveal, rowKey);
         mountRevealOwed.current = false;
         return;
       }
@@ -106,6 +125,20 @@ export function useActiveRowReveal(
       }
       completeSidebarRouteReveal(reveal);
       mountRevealOwed.current = false;
+      if (consumeSidebarPreserveVisibleScroll(reveal, rowKey)) {
+        const scroller =
+          row.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ??
+          row.closest<HTMLElement>("ul");
+        if (scroller) {
+          const vpRect = scroller.getBoundingClientRect();
+          const rowRect = row.getBoundingClientRect();
+          if (rowRect.top >= vpRect.top - 1 && rowRect.bottom <= vpRect.bottom + 1) {
+            return;
+          }
+        }
+        row.scrollIntoView({ block: "nearest" });
+        return;
+      }
       // Keyboard activation or external route transitions can land on rows below content-visibility:auto
       // cards whose intrinsic height is 1 line shorter than their painted 2-line height; center and re-verify
       // one frame after neighbor rows materialize.

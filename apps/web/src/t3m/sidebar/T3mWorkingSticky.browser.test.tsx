@@ -21,7 +21,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { GTProvider, setLocale } from "gt-react";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
@@ -235,6 +235,16 @@ function createRealSidebarHarness(
     setShells(nextThreads);
   }
 
+  let perfClockOffsetMs = 0;
+  const origPerfNow = performance.now.bind(performance);
+  const perfNowSpy = vi
+    .spyOn(performance, "now")
+    .mockImplementation(() => origPerfNow() + perfClockOffsetMs);
+  stack.defer(() => perfNowSpy.mockRestore());
+  function advanceShiftGuardClock(ms = 600) {
+    perfClockOffsetMs += ms;
+  }
+
   function RootView() {
     return (
       <RegistryContext.Provider value={registry}>
@@ -263,7 +273,7 @@ function createRealSidebarHarness(
     disableGlobalCatchBoundary: true,
   });
 
-  return { router, publishThreads };
+  return { router, publishThreads, advanceShiftGuardClock };
 }
 
 function workingRowByTitle(container: HTMLElement, title: string): HTMLElement | null {
@@ -310,7 +320,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
       createdAt: DateTime.makeUnsafe("2026-01-01T00:10:00.000Z"),
       updatedAt: DateTime.makeUnsafe("2026-01-01T09:52:00.000Z"),
     };
-    const { router, publishThreads } = createRealSidebarHarness(
+    const { router, publishThreads, advanceShiftGuardClock } = createRealSidebarHarness(
       `/${ENV_ID}/thread-active`,
       [makeRunningThreadShell("thread-active", "当前运行会话"), olderA, olderB],
       stack,
@@ -348,6 +358,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
     expect(regularThreadRows(screen.container)[0]?.textContent).toContain("当前运行会话");
 
     // 3. Real user click switches to another thread -> 工作中 mirror disappears while 最近 top row remains
+    advanceShiftGuardClock();
     await userEvent.click(screen.getByText("较早普通会话A").first());
 
     await expect.poll(() => workingRowByTitle(screen.container, "当前运行会话")).toBeNull();
@@ -421,7 +432,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
     await setLocale(DEFAULT_LOCALE);
     using stack = new DisposableStack();
 
-    const { router, publishThreads } = createRealSidebarHarness(
+    const { router, publishThreads, advanceShiftGuardClock } = createRealSidebarHarness(
       `/${ENV_ID}/thread-other`,
       [
         makeRunningThreadShell("thread-bg", "后台完成会话"),
@@ -452,6 +463,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
       .toBeInstanceOf(HTMLElement);
 
     // User clicks the 工作中 mirror -> mark visited & navigate; MUST stay in BOTH 工作中 (已完成) & 最近
+    advanceShiftGuardClock();
     const workingMirrorRow = workingRowByTitle(screen.container, "后台完成会话")!;
     await userEvent.click(workingMirrorRow);
     publishThreads([
@@ -471,6 +483,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
     expect(regularRowByTitle(screen.container, "后台完成会话")).toBeInstanceOf(HTMLElement);
 
     // User clicks thread-other -> 工作中 mirror vanishes while 最近 canonical row remains
+    advanceShiftGuardClock();
     await userEvent.click(screen.getByText("目标切换会话").first());
     await expect.poll(() => workingRowByTitle(screen.container, "后台完成会话")).toBeNull();
     expect(regularRowByTitle(screen.container, "后台完成会话")).toBeInstanceOf(HTMLElement);
@@ -481,7 +494,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
     await setLocale(DEFAULT_LOCALE);
     using stack = new DisposableStack();
 
-    const { router, publishThreads } = createRealSidebarHarness(
+    const { router, publishThreads, advanceShiftGuardClock } = createRealSidebarHarness(
       `/${ENV_ID}/thread-other`,
       [
         makeRunningThreadShell("thread-recent-click", "点最近会话"),
@@ -510,6 +523,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
     expect(workingRowByTitle(screen.container, "点最近会话")).toBeInstanceOf(HTMLElement);
 
     // Click the canonical row directly inside 最近 -> stays parked in 工作中 while viewing
+    advanceShiftGuardClock();
     const recentRow = regularRowByTitle(screen.container, "点最近会话")!;
     await userEvent.click(recentRow);
     publishThreads([
@@ -527,6 +541,7 @@ describe("Real zero-mock T3mSidebar sticky-in-working completion & switch flows"
     expect(regularRowByTitle(screen.container, "点最近会话")).toBeInstanceOf(HTMLElement);
 
     // Switch to another thread -> 工作中 mirror clears cleanly while 最近 row stays
+    advanceShiftGuardClock();
     await userEvent.click(screen.getByText("其他会话").first());
     await expect.poll(() => workingRowByTitle(screen.container, "点最近会话")).toBeNull();
     expect(regularRowByTitle(screen.container, "点最近会话")).toBeInstanceOf(HTMLElement);

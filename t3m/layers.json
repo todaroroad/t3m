@@ -86,6 +86,7 @@
         "packages/client-runtime/src/state/olderSettledThreads.test.ts",
         "apps/web/src/components/threadActionMenu.logic.ts",
         "apps/web/src/hooks/useThreadActionMenu.ts",
+        "apps/web/src/hooks/useThreadActions.ts",
         "apps/web/src/components/CommandPaletteThreadActions.tsx",
         "apps/web/src/contextMenuFallback.ts",
         "apps/web/src/components/ProjectFavicon.tsx",

@@ -548,8 +548,10 @@ function AssistantMessageMeta({
   const collapseThreadKey = resolveCollapseThreadKey(ctx);
   const collapseGroupId = collapseGroupIdProp ?? message.id;
   const collapseState = useThreadResponseCollapseState(collapseThreadKey);
+  const isCollapseGroupOwner = collapseGroupId === message.id;
   const hasMetaCollapsibleText = Boolean(message.text && message.text.trim().length > 0);
-  const canCollapse = hasMetaCollapsibleText || Boolean(hasCollapseCompanionCards);
+  const canCollapse =
+    isCollapseGroupOwner && (hasMetaCollapsibleText || Boolean(hasCollapseCompanionCards));
   const isMetaCollapsed =
     canCollapse &&
     !ctx.findActive &&
