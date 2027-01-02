@@ -597,7 +597,7 @@ function SegmentTriggers({
               <span
                 className={cn(
                   "flex h-1 justify-center rounded-b-xs bg-background pb-px @2xl/pool:h-1.5 @2xl/pool:py-px",
-                  fullHeightMarker && "@2xl/pool:h-full @2xl/pool:rounded-none @2xl/pool:py-0.5",
+                  fullHeightMarker && "h-full rounded-none py-0.5 @2xl/pool:h-full",
                 )}
               >
                 <span className="w-0.5 rounded-full bg-foreground" />
@@ -605,7 +605,7 @@ function SegmentTriggers({
               <span
                 className={cn(
                   "flex h-1 justify-center rounded-t-xs bg-background pt-px @2xl/pool:h-1.5 @2xl/pool:py-px",
-                  fullHeightMarker && "@2xl/pool:hidden",
+                  fullHeightMarker && "hidden",
                 )}
               >
                 <span className="w-0.5 rounded-full bg-foreground" />
@@ -613,12 +613,14 @@ function SegmentTriggers({
             </span>
           ) : null}
         </div>
-        <span
-          aria-hidden
-          className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-md text-3xs leading-none font-semibold text-foreground/80 tabular-nums @2xl/pool:hidden"
-        >
-          {index}
-        </span>
+        {showAccountName ? (
+          <span
+            aria-hidden
+            className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-md text-3xs leading-none font-semibold text-foreground/80 tabular-nums @2xl/pool:hidden"
+          >
+            {index}
+          </span>
+        ) : null}
         <div className="relative hidden h-full min-w-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs @2xl/pool:flex">
           {showAccountName ? (
             <AccountName
@@ -660,7 +662,13 @@ function SegmentTriggers({
           ) : null}
         </div>
       </PopoverTrigger>
-      <LegendRow payload={payload} color={color} now={now} index={index} />
+      <LegendRow
+        payload={payload}
+        color={color}
+        now={now}
+        index={index}
+        showAccountName={showAccountName}
+      />
     </>
   );
 }
@@ -670,11 +678,13 @@ function LegendRow({
   color,
   now,
   index,
+  showAccountName,
 }: {
   readonly payload: SegmentPayload;
   readonly color: string;
   readonly now: number;
   readonly index: number;
+  readonly showAccountName: boolean;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const popover = use(SegmentPopoverContext) ?? undefined;
@@ -684,6 +694,9 @@ function LegendRow({
   const resetsIn = formatResetsIn(window, now, m, "refill");
   const credits = account.limits.resetCredits?.availableCount ?? 0;
   const gt = useGT();
+  if (!showAccountName && !resetsIn && !credits) {
+    return null;
+  }
   return (
     <PopoverTrigger
       handle={popover}
@@ -692,19 +705,26 @@ function LegendRow({
       render={<Button variant="ghost" size="compact" />}
       className="min-w-0 @2xl/pool:hidden"
     >
-      <span className="relative inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-3xs leading-none font-semibold text-foreground/80 tabular-nums">
-        <span
-          aria-hidden
-          className="absolute inset-0 rounded-sm opacity-35"
-          style={{ backgroundColor: color }}
-        />
-        <span className="sr-only">{`${gt`Segment`} `}</span>
-        <span className="relative">{index}</span>
-      </span>
-      <AccountName account={account} className="min-w-0 truncate font-medium text-foreground" />
-      <span className="shrink-0 font-semibold text-foreground tabular-nums">
-        {usageLimitDisplayPercent(remaining, showUsed)}%
-      </span>
+      {showAccountName ? (
+        <>
+          <span className="relative inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-3xs leading-none font-semibold text-foreground/80 tabular-nums">
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-sm opacity-35"
+              style={{ backgroundColor: color }}
+            />
+            <span className="sr-only">{`${gt`Segment`} `}</span>
+            <span className="relative">{index}</span>
+          </span>
+          <AccountName
+            account={account}
+            className="min-w-0 truncate font-medium text-foreground"
+          />
+          <span className="shrink-0 font-semibold text-foreground tabular-nums">
+            {usageLimitDisplayPercent(remaining, showUsed)}%
+          </span>
+        </>
+      ) : null}
       <span className="ms-auto flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground tabular-nums">
         {resetsIn ?? ""}
         {credits ? (
